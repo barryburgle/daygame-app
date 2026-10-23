@@ -1,6 +1,7 @@
 package com.barryburgle.gameapp.ui.output.dialog
 
 import android.widget.Toast
+import android.view.MotionEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -28,13 +30,16 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -44,6 +49,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import com.barryburgle.gameapp.R
 import com.barryburgle.gameapp.model.enums.CountryEnum
 import com.barryburgle.gameapp.model.enums.DateTypeEnum
@@ -58,7 +65,13 @@ import com.barryburgle.gameapp.ui.utilities.dialog.TrackDialogOverlay
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
 import com.barryburgle.gameapp.ui.utilities.text.title.MediumTitleText
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
 import java.time.Duration
+
+private const val MET_PINPOINT_MAP_ZOOM = 16.5
 
 enum class LeadTimelineFlag(val label: String) {
     TALKED("Talked"),
@@ -175,6 +188,11 @@ private fun LeadTimelineView(events: List<LeadTimelineEvent>) {
     val bottomInset = with(density) {
         (lastRowHeightPx.toFloat() - iconCenter.toPx()).coerceAtLeast(0f).toDp()
     }
+    val metPinpointEvent = events.firstOrNull {
+        it is LeadTimelineEvent.MetPinpoint && it.latitude != null && it.longitude != null
+    } as? LeadTimelineEvent.MetPinpoint
+    val metLatitude = metPinpointEvent?.latitude
+    val metLongitude = metPinpointEvent?.longitude
 
     Box(modifier = Modifier.fillMaxWidth()) {
         if (lastRowHeightPx > 0) {
@@ -273,10 +291,88 @@ private fun LeadTimelineView(events: List<LeadTimelineEvent>) {
                                 }
                             }
                         }
+
+                        if (event === metPinpointEvent && metLatitude != null && metLongitude != null) {
+                            MetPinpointMapThumbnail(
+                                latitude = metLatitude,
+                                longitude = metLongitude,
+                                modifier = Modifier
+                                    .padding(start = 44.dp, top = 12.dp, bottom = 4.dp)
+                                    .fillMaxWidth()
+                                    .height(150.dp)
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun MetPinpointMapThumbnail(
+    latitude: Double,
+    longitude: Double,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val geoPoint = remember(latitude, longitude) { GeoPoint(latitude, longitude) }
+    val mapBackground = MaterialTheme.colorScheme.surfaceVariant.toArgb()
+    val pinColor = MaterialTheme.colorScheme.tertiary.toArgb()
+
+    val mapInstance = remember(geoPoint) {
+        MapView(context).apply {
+            setBackgroundColor(mapBackground)
+            setMultiTouchControls(true)
+            setBuiltInZoomControls(false)
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+            setOnTouchListener { view, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN ->
+                        view.parent?.requestDisallowInterceptTouchEvent(true)
+
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                        view.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
+            controller.setZoom(MET_PINPOINT_MAP_ZOOM)
+            controller.setCenter(geoPoint)
+            val pinDrawable = ContextCompat.getDrawable(context, R.drawable.ic_pinpoint)
+                ?.mutate()
+                ?.apply { setTint(pinColor) }
+            overlays.add(Marker(this).apply {
+                position = geoPoint
+                icon = pinDrawable
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                infoWindow = null
+                setOnMarkerClickListener { _, _ -> true }
+            })
+            invalidate()
+        }
+    }
+
+    DisposableEffect(mapInstance) {
+        onDispose {
+            mapInstance.onDetach()
+        }
+    }
+
+    val shape = RoundedCornerShape(16.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = shape
+            )
+    ) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { mapInstance },
+            update = { }
+        )
     }
 }
 
