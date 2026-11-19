@@ -709,7 +709,12 @@ private fun getDateContributionEntry(
                     dateLead = lead
                 }
             }
-            desc += "\n[${CountryEnum.getFlagByAlpha3(dateLead!!.nationality)} ${dateLead!!.name}] ${singleDate.dateType.replaceFirstChar { it.uppercase() }} ${
+            var dateLeadInfo = ""
+            if (dateLead != null) {
+                dateLeadInfo =
+                    "${CountryEnum.getFlagByAlpha3(dateLead!!.nationality)} ${dateLead!!.name}"
+            }
+            desc += "\n[$dateLeadInfo] ${singleDate.dateType.replaceFirstChar { it.uppercase() }} ${
                 FormatService.getTime(
                     singleDate.startHour
                 )
