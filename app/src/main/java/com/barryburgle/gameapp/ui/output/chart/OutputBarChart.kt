@@ -1,5 +1,6 @@
 package com.barryburgle.gameapp.ui.output.chart
 
+import android.graphics.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,12 +12,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import android.graphics.Canvas
 import com.barryburgle.gameapp.event.StatsEvent
 import com.barryburgle.gameapp.model.enums.StatsLoadInfoEnum
 import com.barryburgle.gameapp.ui.theme.Shapes
@@ -25,10 +29,6 @@ import com.barryburgle.gameapp.ui.utilities.text.title.SmallTitleText
 import com.github.mikephil.charting.animation.ChartAnimator
 import com.github.mikephil.charting.animation.Easing
 import com.github.mikephil.charting.charts.BarChart
-import com.github.mikephil.charting.interfaces.datasets.IBarDataSet
-import com.github.mikephil.charting.renderer.BarChartRenderer
-import com.github.mikephil.charting.utils.Utils
-import com.github.mikephil.charting.utils.ViewPortHandler
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.components.YAxis
 import com.github.mikephil.charting.data.BarData
@@ -36,6 +36,10 @@ import com.github.mikephil.charting.data.BarDataSet
 import com.github.mikephil.charting.data.BarEntry
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
 import com.github.mikephil.charting.formatter.ValueFormatter
+import com.github.mikephil.charting.interfaces.datasets.IBarDataSet
+import com.github.mikephil.charting.renderer.BarChartRenderer
+import com.github.mikephil.charting.utils.Utils
+import com.github.mikephil.charting.utils.ViewPortHandler
 
 @Composable
 fun OutputBarChart(
@@ -48,9 +52,37 @@ fun OutputBarChart(
     onEvent: (StatsEvent) -> Unit,
     showTitleAndInfo: Boolean = true
 ) {
+    val context = LocalContext.current
+    val barChart = remember { BarChart(context) }
     val surfaceColor = MaterialTheme.colorScheme.surface.toArgb()
     val onSurfaceColor = MaterialTheme.colorScheme.onPrimary.toArgb()
     val inChartTextSize = 12f
+    val bounceMillisPerBar = 160
+    val animationMillis =
+        (barEntryList.size * bounceMillisPerBar).coerceIn(1600, 3200).toFloat()
+    val chartAnimator = barChart.animator
+    LaunchedEffect(barEntryList) {
+        chartAnimator.phaseX = 0f
+        chartAnimator.phaseY = 1f
+        barChart.invalidate()
+        var startNanos = -1L
+        while (true) {
+            val frameNanos = withFrameNanos { it }
+            if (startNanos < 0L && (barChart.width == 0 || barChart.height == 0)) {
+                continue
+            }
+            if (startNanos < 0L) {
+                startNanos = frameNanos
+            }
+            val elapsedMillis = (frameNanos - startNanos) / 1_000_000f
+            val progress = (elapsedMillis / animationMillis).coerceIn(0f, 1f)
+            chartAnimator.phaseX = Easing.EaseInOutCubic.getInterpolation(progress)
+            barChart.invalidate()
+            if (progress >= 1f) {
+                break
+            }
+        }
+    }
     Column(
         modifier = Modifier.background(
             MaterialTheme.colorScheme.surface, Shapes.large
@@ -71,56 +103,53 @@ fun OutputBarChart(
                 )
             }
         }
-        AndroidView(modifier = Modifier.fillMaxSize(), factory = { context ->
-            val barChart = styleBarChart(
-                BarChart(context),
-                surfaceColor,
-                barEntryList,
-                ratio,
-                categories
-            )
-            // Rounded bars via a custom renderer.
-            val density = context.resources.displayMetrics.density
-            barChart.renderer = RoundedBarChartRenderer(
-                barChart,
-                barChart.animator,
-                barChart.viewPortHandler,
-                6f * density
-            )
-            val formatter: ValueFormatter = object : ValueFormatter() {
-                override fun getFormattedValue(value: Float): String {
-                    return value.toInt().toString()
-                }
-            }
-            val leftAxis: YAxis = barChart.getAxisLeft()
-            leftAxis.setValueFormatter(formatter)
-            val dataset =
-                BarDataSet(barEntryList, description).apply {
-                    color = onSurfaceColor
-                    valueTextColor = onSurfaceColor
-                    valueTextSize = inChartTextSize
-                    setDrawValues(true)
-                    if (integerValues) {
-                        valueFormatter = IntegerValueFormatter()
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = {
+                // Rounded bars via a custom renderer.
+                val density = context.resources.displayMetrics.density
+                barChart.renderer = RoundedBarChartRenderer(
+                    barChart,
+                    barChart.animator,
+                    barChart.viewPortHandler,
+                    6f * density
+                )
+                barChart
+            },
+            update = {
+                styleBarChart(
+                    barChart,
+                    surfaceColor,
+                    barEntryList,
+                    ratio,
+                    categories
+                )
+                val formatter: ValueFormatter = object : ValueFormatter() {
+                    override fun getFormattedValue(value: Float): String {
+                        return value.toInt().toString()
                     }
-                    isHighlightEnabled = true
-                    setGradientColor(surfaceColor, onSurfaceColor)
-                    styleXAxis(barChart, onSurfaceColor, categories)
                 }
-            val barData = BarData(dataset)
-            barChart.data = barData
-            barChart.setFitBars(true)
-            // Grow bars from left to right (wavy) and with a soft, springy vertical
-            // animation. Each bar gets its own slice of the timeline, so scale the
-            // total duration with the bar count and clamp it to keep the sequential
-            // bounces slow and gentle without dragging on forever.
-            val bounceMillisPerBar = 220
-            val animationMillis =
-                (barEntryList.size * bounceMillisPerBar).coerceIn(1600, 3200)
-            barChart.animateX(animationMillis, Easing.EaseInOutCubic)
-            barChart.invalidate()
-            barChart
-        })
+                val leftAxis: YAxis = barChart.getAxisLeft()
+                leftAxis.setValueFormatter(formatter)
+                val dataset =
+                    BarDataSet(barEntryList, description).apply {
+                        color = onSurfaceColor
+                        valueTextColor = onSurfaceColor
+                        valueTextSize = inChartTextSize
+                        setDrawValues(true)
+                        if (integerValues) {
+                            valueFormatter = IntegerValueFormatter()
+                        }
+                        isHighlightEnabled = true
+                        setGradientColor(surfaceColor, onSurfaceColor)
+                    }
+                styleXAxis(barChart, onSurfaceColor, categories)
+                barChart.data = BarData(dataset)
+                barChart.setFitBars(true)
+                barChart.notifyDataSetChanged()
+                barChart.invalidate()
+            }
+        )
     }
 }
 
