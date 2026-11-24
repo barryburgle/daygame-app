@@ -50,8 +50,8 @@ class PingCsvService : AbstractCsvService<Ping>() {
             id = fields[0].toLong(),
             title = fields[1],
             body = fields.getOrNull(2)?.takeIf { it.isNotBlank() },
-            localMediaUri = fields.getOrNull(3)?.takeIf { it.isNotBlank() },
-            webUrl = fields.getOrNull(4)?.takeIf { it.isNotBlank() },
+            webUrl = fields.getOrNull(3)?.takeIf { it.isNotBlank() },
+            localMediaUri = fields.getOrNull(4)?.takeIf { it.isNotBlank() },
             //audio = fields.getOrNull(5)?.takeIf { it.isNotBlank() }, // Not yet supported
         )
     }
