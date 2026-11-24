@@ -139,7 +139,7 @@ class DataExchangeService {
             service.setExportObjects(objects)
             if (!incrementalBackup || !service.validateExportedFileAgainstExportState(
                     exportFolder,
-                    true,
+                    exportHeader, // Validate against the same header setting used to write the file:
                     service.getBackupFileName()
                 )
             ) {
