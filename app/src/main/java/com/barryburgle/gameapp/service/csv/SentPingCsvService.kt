@@ -38,7 +38,7 @@ class SentPingCsvService : AbstractCsvService<SentPing>() {
             pingId = fields[1].toLong(),
             leadId = fields[2].toLong(),
             sentHour = fields[3],
-            reaction = fields[4]
+            reaction = fields.getOrNull(4)?.takeIf { it.isNotBlank() }
         )
     }
 }
