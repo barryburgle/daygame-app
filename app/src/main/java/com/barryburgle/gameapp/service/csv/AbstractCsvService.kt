@@ -86,24 +86,80 @@ abstract class AbstractCsvService<T : Any> {
         }
     }
 
-    fun validateExportedFileAgainstExportState(folder: String, importHeader: Boolean, filenamePrefix: String): Boolean {
+    fun validateExportedFileAgainstExportState(
+        folder: String,
+        importHeader: Boolean,
+        filenamePrefix: String
+    ): Boolean {
         val filenames = listFileNamesLike(folder, filenamePrefix, false)
         if (filenames.isEmpty()) {
             return exportObjects.isNullOrEmpty()
         }
-        val importedRows = importRows(
-            folder,
-            filenames[0],
-            importHeader
-        )
-        val expected = exportObjects ?: emptyList()
-        if (expected.size != importedRows.size) {
+        // Compare every data row of the whole file, in order, with the rows we
+        // would write now. Only the header (when present) is skipped, and only
+        // line endings are normalized, because OpenCSV rewrites "\r\n" (and lone
+        // "\r") inside quoted fields as "\n" when reading. This keeps the check
+        // resistant to the CSV round-trip while still validating the entire
+        // history stored in the file, not just its most recent rows.
+        val expectedRows = (exportObjects ?: emptyList()).map { exportSingleRow(it) }
+        val exportedRows = try {
+            readRawRows(folder, filenames[0], importHeader)
+        } catch (e: FileNotFoundException) {
             return false
         }
-        val expectedSet = expected.toHashSet()
-        val actualSet = importedRows.toHashSet()
-        return expectedSet == actualSet
+        return canonicalRowsAreValid(
+            exportedCanonicalRows = exportedRows.canonicalRows(),
+            expectedCanonicalRows = expectedRows.canonicalRows(),
+        )
     }
+
+    /**
+     * Reads the raw rows of a CSV file without mapping them to model objects.
+     * The header is the only row that can be skipped; every data row in the
+     * file is returned so the validation can check the whole file.
+     */
+    private fun readRawRows(
+        folder: String, filename: String, importHeader: Boolean
+    ): List<Array<String>> {
+        val fullPath = "$localPath/$folder/$filename"
+        if (!File(fullPath).exists()) {
+            throw FileNotFoundException("File '$folder/$filename' not found")
+        }
+        val rows = CSVReader(FileReader(fullPath)).use { it.readAll() }
+        return if (importHeader && rows.isNotEmpty()) rows.drop(1) else rows
+    }
+
+    private fun canonicalRowsAreValid(
+        exportedCanonicalRows: List<List<String>>,
+        expectedCanonicalRows: List<List<String>>,
+    ): Boolean {
+        if (exportedCanonicalRows.size != expectedCanonicalRows.size) {
+            return false
+        }
+        for (rowIndex in expectedCanonicalRows.indices) {
+            val expectedRow = expectedCanonicalRows[rowIndex]
+            val exportedRow = exportedCanonicalRows[rowIndex]
+            if (expectedRow.size != exportedRow.size) {
+                return false
+            }
+            for (colIndex in expectedRow.indices) {
+                if (expectedRow[colIndex] != exportedRow[colIndex]) {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+
+    /**
+     * Canonical representation of the exported rows, used only for comparison.
+     * Normalizes the line endings that OpenCSV changes on read. Rows keep their
+     * order and every field is compared, so the whole file is checked exactly.
+     */
+    private fun List<Array<String>>.canonicalRows(): List<List<String>> =
+        map { row ->
+            row.map { field -> field.replace("\r\n", "\n").replace('\r', '\n') }
+        }
 
     fun importRows(
         importFolder: String, filename: String, importHeader: Boolean, rowLimit: Int? = null
