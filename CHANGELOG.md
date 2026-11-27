@@ -5,6 +5,8 @@
 **Bugfixes**
 - Blur behind dialogs
 - Charts animations
+- Backup validation
+- Pings/sent pings export
 
 # Version 1.14.0 (2026-10-14)
 **Features**
