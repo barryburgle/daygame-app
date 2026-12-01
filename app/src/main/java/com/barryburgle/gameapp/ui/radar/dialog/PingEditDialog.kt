@@ -1,4 +1,4 @@
-package com.barryburgle.gameapp.ui.output.dialog
+package com.barryburgle.gameapp.ui.radar.dialog
 
 import android.content.Intent
 import android.net.Uri
@@ -29,7 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.R
-import com.barryburgle.gameapp.event.OutputEvent
+import com.barryburgle.gameapp.event.RadarEvent
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.ui.input.card.DeleteConfirmationDialog
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
@@ -43,7 +43,7 @@ import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
 
 @Composable
 fun PingEditDialog(
-    onEvent: (OutputEvent) -> Unit, ping: Ping? = null
+    onEvent: (RadarEvent) -> Unit, ping: Ping? = null
 ) {
     TrackDialogOverlay()
     val context = LocalContext.current
@@ -55,9 +55,9 @@ fun PingEditDialog(
             "ping",
             "Do you want to delete this ping?",
             onConfirmRequest = {
-                onEvent(OutputEvent.DeletePing(ping!!.id))
-                onEvent(OutputEvent.SwitchJustSavedPingsOrSentPings)
-                onEvent(OutputEvent.HidePingEditDialog)
+                onEvent(RadarEvent.DeletePing(ping!!.id))
+                onEvent(RadarEvent.SwitchJustSavedPingsOrSentPings)
+                onEvent(RadarEvent.HidePingEditDialog)
                 showDeletePingDialog = false
             },
             onDismissRequest = {
@@ -90,7 +90,7 @@ fun PingEditDialog(
         containerColor = MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier.shadow(elevation = 10.dp),
         onDismissRequest = {
-            onEvent(OutputEvent.HidePingEditDialog)
+            onEvent(RadarEvent.HidePingEditDialog)
         },
         title = {
             Row(
@@ -199,17 +199,17 @@ fun PingEditDialog(
                         pingToSave.id = ping.id
                     }
                     onEvent(
-                        OutputEvent.SavePing(pingToSave)
+                        RadarEvent.SavePing(pingToSave)
                     )
-                    onEvent(OutputEvent.SwitchJustSavedPingsOrSentPings)
-                    onEvent(OutputEvent.HidePingEditDialog)
+                    onEvent(RadarEvent.SwitchJustSavedPingsOrSentPings)
+                    onEvent(RadarEvent.HidePingEditDialog)
                     Toast.makeText(localContext, "Ping saved", Toast.LENGTH_SHORT).show()
                 }
             }
         },
         dismissButton = {
             DismissButton {
-                onEvent(OutputEvent.HidePingEditDialog)
+                onEvent(RadarEvent.HidePingEditDialog)
             }
         })
 }
