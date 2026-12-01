@@ -3,6 +3,7 @@ package com.barryburgle.gameapp.model.lead
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.barryburgle.gameapp.model.enums.CountryEnum
 
 @Entity(tableName = "lead")
 open class Lead(
@@ -49,4 +50,9 @@ open class Lead(
     }
 
     constructor() : this(0, "", null, "", "", "", 0, null)
+
+    fun getLeadTitle(): String {
+        val leadAgeDesc = if (age != 0L) " ${age}" else ""
+        return CountryEnum.getFlagByAlpha3(nationality) + " " + name + leadAgeDesc
+    }
 }

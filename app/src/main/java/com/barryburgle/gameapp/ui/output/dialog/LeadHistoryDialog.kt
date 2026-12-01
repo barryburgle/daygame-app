@@ -137,7 +137,7 @@ fun LeadHistoryDialog(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 LargeTitleText(
-                    "${lead.name} ${CountryEnum.getFlagByAlpha3(lead.nationality)}",
+                    lead.getLeadTitle(),
                     true
                 )
                 IconShadowButton(

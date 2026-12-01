@@ -113,7 +113,7 @@ fun LeadCard(
                     horizontalAlignment = Alignment.Start
                 ) {
                     if (!shortCut) {
-                        MediumTitleText(displayName + " " + CountryEnum.getFlagByAlpha3(lead.nationality))
+                        MediumTitleText(lead.getLeadTitle())
                         Spacer(modifier = Modifier.height(5.dp))
                         if (lead.age != 0L) {
                             LittleBodyText("${lead.age} years old")
