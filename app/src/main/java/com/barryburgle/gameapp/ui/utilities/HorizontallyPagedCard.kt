@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -65,25 +67,26 @@ fun HorizontallyPagedCard(
     val textColor = MaterialTheme.colorScheme.onPrimary
     val context = LocalContext.current
     val cardShape = RoundedCornerShape(16.dp)
-    Box(
+    Card(
         modifier = Modifier
-            .height(170.dp)
-            .padding(8.dp)
-            .shadow(elevation = 12.dp, shape = cardShape, clip = false)
+            .fillMaxHeight()
+            .fillMaxWidth()
+            .padding(10.dp)
+            .shadow(
+                elevation = 8.dp, shape = MaterialTheme.shapes.large
+            )
+            .clickable {
+                onTouchToEditClick()
+            }, colors = CardDefaults.cardColors(
+            MaterialTheme.colorScheme.surface
+        ), shape = MaterialTheme.shapes.large
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(6.dp)
-                .clip(cardShape)
-                .background(MaterialTheme.colorScheme.surface)
-                .clickable {
-                    onTouchToEditClick()
-                }
+        Row(
+            horizontalArrangement = Arrangement.Center
         ) {
             if (hasMedia) {
                 // TODO: support ig link -> cached thumbnail in card background (saved in a cache folder)
-                RenderMedia(backgroundMediaLocalUrl, cardShape, Modifier.matchParentSize())
+                RenderMedia(backgroundMediaLocalUrl, cardShape)
             }
             Row(
                 modifier = Modifier
@@ -107,26 +110,25 @@ fun HorizontallyPagedCard(
                         ) {
                             PillShapedTranslucent {
                                 MediumTitleText(
-                                    text = title,
-                                    color = textColor
+                                    text = title, color = textColor
                                 )
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             WavyPlaceholder("Touch to edit", color = textColor.copy(alpha = 0.5f))
                         }
+                        Spacer(modifier = Modifier.height(12.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Start
                         ) {
                             if (!description.isNullOrBlank()) {
-                                Spacer(modifier = Modifier.height(4.dp))
                                 val shownDescription =
                                     if (description.length <= 100) description else description.take(
                                         100
                                     ) + "..."
                                 LittleBodyText(
-                                    text = "\"$shownDescription\"",
-                                    color = textColor
+                                    text = "\"$shownDescription\"", color = textColor
                                 )
                             }
                         }
@@ -135,7 +137,9 @@ fun HorizontallyPagedCard(
                     if (!clickableLink.isNullOrBlank()) {
                         Row(
                             modifier = Modifier
-                                .background(Color.Transparent, RoundedCornerShape(10.dp))
+                                .background(
+                                    Color.Transparent, RoundedCornerShape(10.dp)
+                                )
                                 .clickable {
                                     try {
                                         var url = clickableLink
@@ -147,15 +151,12 @@ fun HorizontallyPagedCard(
                                         context.startActivity(browserIntent)
                                     } catch (e: Exception) {
                                         Toast.makeText(
-                                            context,
-                                            "Cannot open link",
-                                            Toast.LENGTH_SHORT
+                                            context, "Cannot open link", Toast.LENGTH_SHORT
                                         ).show()
                                     }
                                 }
                                 .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                            verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.Link,
                                 contentDescription = "Link icon",
@@ -164,9 +165,7 @@ fun HorizontallyPagedCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             LittleBodyText(
-                                text = clickableLink,
-                                italic = true,
-                                color = textColor
+                                text = clickableLink, italic = true, color = textColor
                             )
                         }
                     }
@@ -184,12 +183,11 @@ fun HorizontallyPagedCard(
                         contentDescription = "Copy to clipboard",
                         glowing = firstActionButtonIconGlowing
                     )
+                    Spacer(modifier = Modifier.height(12.dp))
                     IconShadowButton(
                         onClick = {
                             onShareActionButtonClick()
-                        },
-                        imageVector = Icons.Default.Share,
-                        contentDescription = "Share menu"
+                        }, imageVector = Icons.Default.Share, contentDescription = "Share menu"
                     )
                 }
             }
@@ -199,17 +197,14 @@ fun HorizontallyPagedCard(
 
 @Composable
 private fun RenderMedia(
-    backgroundMediaLocalUrl: String,
-    cardShape: RoundedCornerShape,
-    modifier: Modifier = Modifier
+    backgroundMediaLocalUrl: String, cardShape: RoundedCornerShape, modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier.clip(cardShape)
     ) {
         if (isVideoUrl(backgroundMediaLocalUrl)) {
             CardVideoBackground(
-                videoUrl = backgroundMediaLocalUrl,
-                modifier = Modifier.matchParentSize()
+                videoUrl = backgroundMediaLocalUrl, modifier = Modifier.matchParentSize()
             )
         } else {
             AsyncImage(
@@ -242,8 +237,7 @@ private fun RenderMedia(
 
 @Composable
 private fun CardVideoBackground(
-    videoUrl: String,
-    modifier: Modifier = Modifier
+    videoUrl: String, modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val exoPlayer = remember(context, videoUrl) {
@@ -267,8 +261,7 @@ private fun CardVideoBackground(
             TextureView(ctx).apply {
                 exoPlayer.setVideoTextureView(this)
             }
-        },
-        modifier = modifier.clipToBounds()
+        }, modifier = modifier.clipToBounds()
     )
 }
 
@@ -295,8 +288,7 @@ fun PillShapedTranslucent(
 }
 
 fun getShareableText(
-    description: String?,
-    clickableLink: String?
+    description: String?, clickableLink: String?
 ) = buildString {
     if (!clickableLink.isNullOrBlank()) {
         if (isNotEmpty()) append("\n")
@@ -315,8 +307,7 @@ fun getClipData(
     backgroundMediaLocalUrl: String?
 ): ClipData {
     val shareableText = getShareableText(
-        description,
-        clickableLink
+        description, clickableLink
     )
     val imageUri = backgroundMediaLocalUrl?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
     return if (imageUri != null) {
