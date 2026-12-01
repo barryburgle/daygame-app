@@ -125,7 +125,6 @@ fun InputScreen(
     val clipboardManager: ClipboardManager = LocalClipboardManager.current
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
-    val spaceFromNavBar = 80.dp
     var isRotated by remember { mutableStateOf(false) }
     var isExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -178,7 +177,7 @@ fun InputScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .offset(x = -20.dp)
-                    .padding(bottom = spaceFromNavBar + 18.dp)
+                    .padding(bottom = 55.dp)
             ) {
                 Column(
                     modifier = Modifier

@@ -14,7 +14,7 @@ fun GameCard(
     modifier: Modifier,
     onEvent: (ToolEvent) -> Unit
 ) {
-    GenericSettingsCard("Game", modifier) {
+    GenericSettingsCard("Home", modifier) {
         SwitchSetting(
             "Show current week summary", state.showCurrentWeekSummary
         ) {

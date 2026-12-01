@@ -4,7 +4,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 
 data class BottomNavigationItem(
-    val title: String,
     val icon: Painter,
     val modifier: Modifier,
     val hasNews: Boolean,

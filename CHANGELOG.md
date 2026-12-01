@@ -1,6 +1,8 @@
 # Version 1.15.0 (2026-11-dd)
 **Features**
 - Know the date & pings timeline for all the leads by tapping on them ──●─
+- The new "Radar" central section of the app contains everything you need to know & manage to keep up with your leads 💛
+- 
 
 **Bugfixes**
 - Blur behind dialogs
