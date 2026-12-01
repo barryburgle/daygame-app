@@ -1,8 +1,6 @@
 package com.barryburgle.gameapp.ui.output
 
 import android.annotation.SuppressLint
-import android.net.Uri
-import android.provider.ContactsContract
 import android.widget.Toast
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -24,13 +21,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,29 +35,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.event.OutputEvent
 import com.barryburgle.gameapp.model.date.Date
-import com.barryburgle.gameapp.model.enums.ContactTypeEnum
 import com.barryburgle.gameapp.model.enums.CountryEnum
 import com.barryburgle.gameapp.model.enums.HeatmapEntityEnum
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.set.SingleSet
 import com.barryburgle.gameapp.service.FormatService
-import com.barryburgle.gameapp.service.exchange.DataExchangeService
-import com.barryburgle.gameapp.ui.input.OutputLeadDialog
-import com.barryburgle.gameapp.ui.output.dialog.FlightControlDialog
-import com.barryburgle.gameapp.ui.output.dialog.PingEditDialog
 import com.barryburgle.gameapp.ui.output.section.MonthSection
 import com.barryburgle.gameapp.ui.output.section.SessionSection
 import com.barryburgle.gameapp.ui.output.section.WeekSection
 import com.barryburgle.gameapp.ui.output.state.OutputState
-import com.barryburgle.gameapp.ui.theme.AlertHigh
-import com.barryburgle.gameapp.ui.theme.AlertLow
-import com.barryburgle.gameapp.ui.theme.AlertMid
 import com.barryburgle.gameapp.ui.tool.ScrollableSelector
 import com.barryburgle.gameapp.ui.utilities.BasicAnimatedVisibility
 import com.barryburgle.gameapp.ui.utilities.BlurStatusBar
@@ -86,7 +72,6 @@ fun OutputScreen(
     // TODO: make cards with injectable type of charts
     // TODO: make different types of charts injectable with arrays
     val localContext = LocalContext.current.applicationContext
-    val uriHandler = LocalUriHandler.current
     var heatmapEntitySelected by remember { mutableStateOf(HeatmapEntityEnum.SETS) }
     var isCustomSummaryMode by remember { mutableStateOf(false) }
     val blurBackground by animateDpAsState(
@@ -94,48 +79,11 @@ fun OutputScreen(
         animationSpec = tween(durationMillis = 350),
         label = "blurBackground"
     )
-    LaunchedEffect(key1 = state.justSavedPingsOrSentPings, key2 = state.backupActive) {
-        if (state.justSavedPingsOrSentPings && state.backupActive) {
-            DataExchangeService.backupPingsAndSentPings(
-                state.allPings,
-                state.allSentPings,
-                state.lastBackup,
-                state.exportFolder,
-                state.backupFolder
-            )
-            onEvent(OutputEvent.SwitchJustSavedPingsOrSentPings)
-        }
-    }
-    if (state.showFlightControlDialog) {
-        FlightControlDialog(
-            allPings = state.allPings,
-            allLeads = state.allLeads,
-            allSentPings = state.allSentPings,
-            allSessions = state.allSessions,
-            allSets = state.allSets,
-            allDates = state.allDates,
-            allPinPoints = state.allPinPoints,
-            onEvent = onEvent
-        )
-    }
-    if (state.showAddPingDialog) {
-        PingEditDialog(onEvent)
-    }
-    if (state.showEditPingDialog && state.editPing != null) {
-        PingEditDialog(onEvent, state.editPing)
-    }
     Scaffold(
         topBar = {
             BlurStatusBar()
         },
     ) { padding ->
-        if (state.isUpdatingLead) {
-            OutputLeadDialog(
-                state = state,
-                onEvent = onEvent,
-                description = "Update the lead"
-            )
-        }
         InsertInvite(state, blurBackground)
         LazyColumn(
             modifier = Modifier
@@ -221,98 +169,6 @@ fun OutputScreen(
                         isCustomSummaryMode = isCustomSummaryMode,
                         onOutputEvent = { onEvent(OutputEvent.SwitchShowCustomSummaryDialog) }
                     )
-                }
-            }
-            if (state.allLeads.isNotEmpty()) {
-                item {
-                    Row {
-                        Spacer(
-                            modifier = Modifier
-                                .background(MaterialTheme.colorScheme.background)
-                                .width(spaceFromLeft)
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            sectionTitleAndDescriptionExpandable(
-                                "Leads",
-                                "Remember about your last fruitful meetings:",
-                                onEvent,
-                                state
-                            )
-                            Column(horizontalAlignment = Alignment.End) {
-                                Row(
-                                    modifier = Modifier.width(150.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    // TODO: show a number on top right of this icon that says how many pings you have ready for use
-                                    IconShadowButton(
-                                        onClick = {
-                                            onEvent(OutputEvent.ShowFlightControlDialog)
-                                        },
-                                        imageVector = Icons.Default.Radar,
-                                        contentDescription = "Ping",
-                                        glowing = true
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    BasicAnimatedVisibility(
-                        visibilityFlag = state.showLeadsLegend,
-                    ) {
-                        Row {
-                            Spacer(
-                                modifier = Modifier
-                                    .background(MaterialTheme.colorScheme.background)
-                                    .width(spaceFromLeft)
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.Start,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                legendLead("0 - 4 days ago", AlertLow)
-                                Spacer(modifier = Modifier.width(18.dp))
-                                legendLead("5 - 7 days ago", AlertMid)
-                                Spacer(modifier = Modifier.width(18.dp))
-                                legendLead("8 + days ago", AlertHigh)
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
-                    ) {
-                        item {
-                            Spacer(
-                                modifier = Modifier.width(spaceFromLeft - 7.dp)
-                            )
-                        }
-                        for (lead in state.allLeads) {
-                            item {
-                                LeadCard(
-                                    lead = lead,
-                                    events = rememberLeadTimelineEvents(
-                                        lead = lead,
-                                        allSessions = state.allSessions,
-                                        allSets = state.allSets,
-                                        allDates = state.allDates,
-                                        allPings = state.allPings,
-                                        allSentPings = state.allSentPings,
-                                        allPinPoints = state.allPinPoints
-                                    ),
-                                    onEditClick = {
-                                        onEvent(OutputEvent.EditLead(lead, true))
-                                    }
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                            }
-                        }
-                    }
                 }
             }
             if (state.allSessions.isNotEmpty()) {
@@ -468,31 +324,6 @@ fun OutputScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun sectionTitleAndDescriptionExpandable(
-    title: String, description: String, onEvent: (OutputEvent) -> Unit, state: OutputState
-) {
-    Column(modifier = Modifier.fillMaxWidth(0.8f)) {
-        MediumTitleText(title, true)
-        Spacer(modifier = Modifier.height(5.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(
-                onClick = { onEvent(OutputEvent.SwitchShowLeadLegend) },
-                modifier = Modifier.size(24.dp)
-            ) {
-                Icon(
-                    imageVector = if (state.showLeadsLegend) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
-                    contentDescription = "Leads legend",
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.height(50.dp)
-                )
-            }
-            LittleBodyText(description, italic = true)
-        }
-        Spacer(modifier = Modifier.height(10.dp))
     }
 }
 

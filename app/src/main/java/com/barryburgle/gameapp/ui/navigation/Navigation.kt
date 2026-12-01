@@ -34,12 +34,15 @@ import androidx.navigation.compose.rememberNavController
 import com.barryburgle.gameapp.R
 import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.event.OutputEvent
+import com.barryburgle.gameapp.event.RadarEvent
 import com.barryburgle.gameapp.event.StatsEvent
 import com.barryburgle.gameapp.event.ToolEvent
 import com.barryburgle.gameapp.ui.input.InputScreen
 import com.barryburgle.gameapp.ui.input.state.InputState
+import com.barryburgle.gameapp.ui.radar.RadarScreen
 import com.barryburgle.gameapp.ui.output.OutputScreen
 import com.barryburgle.gameapp.ui.output.state.OutputState
+import com.barryburgle.gameapp.ui.radar.state.RadarState
 import com.barryburgle.gameapp.ui.stats.StatsScreen
 import com.barryburgle.gameapp.ui.stats.state.StatsState
 import com.barryburgle.gameapp.ui.tool.ToolsScreen
@@ -51,10 +54,12 @@ import com.barryburgle.gameapp.ui.tool.state.ToolsState
 fun Navigation(
     inputState: InputState,
     outputState: OutputState,
+    radarState: RadarState,
     statsState: StatsState,
     toolState: ToolsState,
     inputOnEvent: (GameEvent) -> Unit,
     outputOnEvent: (OutputEvent) -> Unit,
+    radarOnEvent: (RadarEvent) -> Unit,
     statsOnEvent: (StatsEvent) -> Unit,
     toolOnEvent: (ToolEvent) -> Unit
 ) {
@@ -78,6 +83,13 @@ fun Navigation(
             modifier = Modifier.size(22.dp),
             hasNews = false,
             destinationScreen = Screen.OutputScreen.route
+        ),
+        BottomNavigationItem(
+            title = "Radar",
+            icon = painterResource(R.drawable.radar),
+            modifier = Modifier.size(22.dp),
+            hasNews = false,
+            destinationScreen = Screen.RadarScreen.route
         ),
         BottomNavigationItem(
             title = "Results",
@@ -161,7 +173,7 @@ fun Navigation(
         val spaceFromLeft = 16.dp
         val spaceFromTop = 20.dp
         val spaceFromBottom = 60.dp
-        NavHost(navController = navController, startDestination = Screen.InputScreen.route) {
+        NavHost(navController = navController, startDestination = Screen.RadarScreen.route) {
             composable(
                 route = Screen.InputScreen.route,
                 enterTransition = {
@@ -191,6 +203,23 @@ fun Navigation(
                 OutputScreen(
                     state = outputState,
                     onEvent = outputOnEvent,
+                    spaceFromLeft = spaceFromLeft,
+                    spaceFromTop = spaceFromTop,
+                    spaceFromBottom = spaceFromBottom
+                )
+            }
+            composable(
+                route = Screen.RadarScreen.route,
+                enterTransition = {
+                    screenEnterTransition()
+                },
+                exitTransition = {
+                    screenExitTransition()
+                }
+            ) {
+                RadarScreen(
+                    state = radarState,
+                    onEvent = radarOnEvent,
                     spaceFromLeft = spaceFromLeft,
                     spaceFromTop = spaceFromTop,
                     spaceFromBottom = spaceFromBottom

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.R
 import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.event.OutputEvent
+import com.barryburgle.gameapp.event.RadarEvent
 import com.barryburgle.gameapp.model.enums.ContactTypeEnum
 import com.barryburgle.gameapp.model.enums.CountryEnum
 import com.barryburgle.gameapp.model.lead.Lead
@@ -50,6 +51,7 @@ import com.barryburgle.gameapp.ui.input.card.DeleteConfirmationDialog
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
 import com.barryburgle.gameapp.ui.input.state.InputState
 import com.barryburgle.gameapp.ui.output.state.OutputState
+import com.barryburgle.gameapp.ui.radar.state.RadarState
 import com.barryburgle.gameapp.ui.tool.dialog.ConfirmButton
 import com.barryburgle.gameapp.ui.tool.dialog.DismissButton
 import com.barryburgle.gameapp.ui.utilities.ToggleIcon
@@ -116,9 +118,9 @@ fun InputLeadDialog(
 }
 
 @Composable
-fun OutputLeadDialog(
-    state: OutputState,
-    onEvent: (OutputEvent) -> Unit,
+fun RadarLeadDialog(
+    state: RadarState,
+    onEvent: (RadarEvent) -> Unit,
     description: String,
     modifier: Modifier = Modifier.height(500.dp)
 ) {
@@ -139,22 +141,22 @@ fun OutputLeadDialog(
         saveLeadToLiveSession = false,
         writeHerAfterReminderEnabled = false,
         writeHerReminderInterval = 60,
-        onSetLeadName = { onEvent(OutputEvent.SetLeadName(it)) },
-        onSetLeadCountrySearch = { onEvent(OutputEvent.SetLeadCountrySearch(it)) },
-        onSetLeadNationality = { onEvent(OutputEvent.SetLeadNationality(it)) },
-        onSetLeadContact = { onEvent(OutputEvent.SetLeadContact(it)) },
-        onSetLeadContactLookupKey = { onEvent(OutputEvent.SetLeadContactLookupKey(it)) },
-        onSetLeadInstagramUrl = { onEvent(OutputEvent.SetLeadInstagramUrl(it)) },
-        onSetLeadAge = { onEvent(OutputEvent.SetLeadAge(it)) },
-        onSaveLead = { onEvent(OutputEvent.SaveLead(it)) },
-        onSetLead = { onEvent(OutputEvent.SaveLead(it)) },
-        onDeleteLead = { onEvent(OutputEvent.DeleteLead(state.leadId)) },
+        onSetLeadName = { onEvent(RadarEvent.SetLeadName(it)) },
+        onSetLeadCountrySearch = { onEvent(RadarEvent.SetLeadCountrySearch(it)) },
+        onSetLeadNationality = { onEvent(RadarEvent.SetLeadNationality(it)) },
+        onSetLeadContact = { onEvent(RadarEvent.SetLeadContact(it)) },
+        onSetLeadContactLookupKey = { onEvent(RadarEvent.SetLeadContactLookupKey(it)) },
+        onSetLeadInstagramUrl = { onEvent(RadarEvent.SetLeadInstagramUrl(it)) },
+        onSetLeadAge = { onEvent(RadarEvent.SetLeadAge(it)) },
+        onSaveLead = { onEvent(RadarEvent.SaveLead(it)) },
+        onSetLead = { onEvent(RadarEvent.SaveLead(it)) },
+        onDeleteLead = { onEvent(RadarEvent.DeleteLead(state.leadId)) },
         onDismiss = {
-            onEvent(OutputEvent.HideLeadDialog)
+            onEvent(RadarEvent.HideLeadDialog)
         },
         onScheduleReminder = null,
         onPostConfirm = {
-            onEvent(OutputEvent.HideLeadDialog)
+            onEvent(RadarEvent.HideLeadDialog)
         },
         description = description,
         modifier = modifier

@@ -45,6 +45,7 @@ import com.barryburgle.gameapp.ui.input.InputViewModel
 import com.barryburgle.gameapp.ui.input.state.InputState
 import com.barryburgle.gameapp.ui.navigation.Navigation
 import com.barryburgle.gameapp.ui.output.OutputViewModel
+import com.barryburgle.gameapp.ui.radar.RadarViewModel
 import com.barryburgle.gameapp.ui.stats.StatsViewModel
 import com.barryburgle.gameapp.ui.theme.GameAppOriginalTheme
 import com.barryburgle.gameapp.ui.tool.ToolViewModel
@@ -94,6 +95,25 @@ class MainActivity : ComponentActivity() {
                         it.abstractSessionDao,
                         it.aggregatedSessionsDao,
                         it.aggregatedDatesDao,
+                        it.settingDao,
+                        it.leadDao,
+                        it.dateDao,
+                        it.setDao,
+                        it.pingDao,
+                        it.sentPingDao,
+                        it.pinPointDao
+                    )
+                } as T
+            }
+        }
+    })
+
+    private val radarViewModel by viewModels<RadarViewModel>(factoryProducer = {
+        object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return db?.let {
+                    RadarViewModel(
+                        it.abstractSessionDao,
                         it.settingDao,
                         it.leadDao,
                         it.dateDao,
@@ -191,16 +211,19 @@ class MainActivity : ComponentActivity() {
         setContent {
             val inputState by inputViewModel.state.collectAsState()
             val outputState by outputViewModel.state.collectAsState()
+            val radarState by radarViewModel.state.collectAsState()
             val statsState by statsViewModel.state.collectAsState()
             val toolsState by toolViewModel.state.collectAsState()
             GameAppOriginalTheme(toolsState.theme, toolsState.themeSysFollow) {
                 Navigation(
                     inputState = inputState,
                     outputState = outputState,
+                    radarState = radarState,
                     statsState = statsState,
                     toolState = toolsState,
                     inputOnEvent = inputViewModel::onEvent,
                     outputOnEvent = outputViewModel::onEvent,
+                    radarOnEvent = radarViewModel::onEvent,
                     statsOnEvent = statsViewModel::onEvent,
                     toolOnEvent = toolViewModel::onEvent
                 )
