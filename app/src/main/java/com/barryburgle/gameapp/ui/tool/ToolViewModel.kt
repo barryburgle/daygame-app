@@ -30,7 +30,7 @@ import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.ui.CombineEleven
 import com.barryburgle.gameapp.ui.CombineFive
 import com.barryburgle.gameapp.ui.CombineFourteen
-import com.barryburgle.gameapp.ui.CombineSeventeen
+import com.barryburgle.gameapp.ui.CombineNineteen
 import com.barryburgle.gameapp.ui.CombineSix
 import com.barryburgle.gameapp.ui.CombineSixteen
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
@@ -232,8 +232,10 @@ class ToolViewModel(
     private val _lastMonthsShown = settingDao.getLastMonthsShown()
     private val _recordingsFolder = settingDao.getRecordingsFolder()
     private val _recordingsEnabled = settingDao.getRecordingsEnabled()
+    private val _syncLegacyRecordings = settingDao.getSyncLegacyRecordings()
+    private val _legacyRecordingsFolder = settingDao.getLegacyRecordingsFolder()
     val state =
-        CombineSeventeen(
+        CombineNineteen(
             _state,
             _allEntitiesState,
             _importExportSettingState,
@@ -250,8 +252,10 @@ class ToolViewModel(
             _lastWeeksShown,
             _lastMonthsShown,
             _recordingsFolder,
-            _recordingsEnabled
-        ) { state, allEntitiesState, importExportSettingState, settingFilenameState, dateFilenameState, generalSettingState, liveSessionSettingState, averageLast, latestAvailable, latestPublishDate, latestChangelog, latestDownloadUrl, lastSessionsShown, lastWeeksShown, lastMonthsShown, recordingsFolder, recordingsEnabled ->
+            _recordingsEnabled,
+            _syncLegacyRecordings,
+            _legacyRecordingsFolder
+        ) { state, allEntitiesState, importExportSettingState, settingFilenameState, dateFilenameState, generalSettingState, liveSessionSettingState, averageLast, latestAvailable, latestPublishDate, latestChangelog, latestDownloadUrl, lastSessionsShown, lastWeeksShown, lastMonthsShown, recordingsFolder, recordingsEnabled, syncLegacyRecordings, legacyRecordingsFolder ->
             state.copy(
                 exportSessionsFileName = settingFilenameState.exportSessionsFilename,
                 importSessionsFileName = settingFilenameState.importSessionsFilename,
@@ -324,6 +328,8 @@ class ToolViewModel(
                 showCurrentChallengeSummary = generalSettingState.showCurrentChallengeSummary.toBoolean(),
                 recordingsFolder = recordingsFolder,
                 recordingsEnabled = recordingsEnabled.toBoolean(),
+                syncLegacyRecordings = syncLegacyRecordings.toBoolean(),
+                legacyRecordingsFolder = legacyRecordingsFolder,
                 liveSessionNotificationEnabled = liveSessionSettingState.liveSessionNotificationEnabled.toBoolean(),
                 liveSessionSittingReminderEnabled = liveSessionSettingState.liveSessionSittingReminderEnabled.toBoolean(),
                 liveSessionSittingReminderInterval = liveSessionSettingState.liveSessionSittingReminderInterval.toInt(),
@@ -633,6 +639,15 @@ class ToolViewModel(
                 }
             }
 
+            is ToolEvent.SwitchSyncLegacyRecordingsFolder -> {
+                val enabled = state.value.syncLegacyRecordings
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(SettingDao.SYNC_LEGACY_RECORDINGS_ID, enabled.not().toString())
+                    )
+                }
+            }
+
             is ToolEvent.SetRecordingsFolder -> {
                 // change recordings folder and move the existing files to it
                 val previousFolder = state.value.recordingsFolder
@@ -643,6 +658,25 @@ class ToolViewModel(
                     withContext(Dispatchers.IO) {
                         RecordingService.moveRecordings(previousFolder, event.recordingsFolder)
                     }
+                }
+            }
+
+            is ToolEvent.SetLegacyRecordingsFolder -> {
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.LEGACY_RECORDINGS_FOLDER_ID,
+                            event.legacyRecordingsFolder
+                        )
+                    )
+                }
+            }
+
+            is ToolEvent.ResetLegacyRecordingsFolder -> {
+                viewModelScope.launch {
+                    settingDao.deleteById(
+                        SettingDao.LEGACY_RECORDINGS_FOLDER_ID
+                    )
                 }
             }
 

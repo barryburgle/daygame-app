@@ -8,7 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import com.barryburgle.gameapp.event.ToolEvent
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
 import com.barryburgle.gameapp.service.recording.RecordingService
+import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
 import com.barryburgle.gameapp.ui.tool.dialog.ConfirmButton
 import com.barryburgle.gameapp.ui.tool.dialog.DismissButton
@@ -40,9 +42,7 @@ import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
 @ExperimentalMaterial3Api
 @Composable
 fun RecordingsCard(
-    state: ToolsState,
-    modifier: Modifier,
-    onEvent: (ToolEvent) -> Unit
+    state: ToolsState, modifier: Modifier, onEvent: (ToolEvent) -> Unit
 ) {
     val localContext = LocalContext.current.applicationContext
     // check if permission was accepted
@@ -61,7 +61,6 @@ fun RecordingsCard(
             ).show()
         }
     }
-    val textFieldHeight = 55.dp
 
     // using remember: RecordingsCard re-runs from the top every time something on screen changes
     // If we just said var typedFolder = state.recordingsFolder, every re-run would create a
@@ -71,40 +70,93 @@ fun RecordingsCard(
     // mutableStateOf wraps a value in an observable box Compose watches reads and writes to it:
     // when the text field writes a new value into the box, Compose knows exactly which parts of the
     // UI read that box and redraws just those
-    var typedFolder by remember(state.recordingsFolder) { mutableStateOf(state.recordingsFolder) }
-    var showConfirmation by remember { mutableStateOf(false) }
-    val hasChange = typedFolder != state.recordingsFolder
+    var typedRecordingsFolder by remember(state.recordingsFolder) { mutableStateOf(state.recordingsFolder) }
+    var typedLegacyRecordingsFolder by remember(state.legacyRecordingsFolder) { mutableStateOf(state.legacyRecordingsFolder) }
+    var moveAllRecordingsShowConfirmation by remember { mutableStateOf(false) }
+    var resetLegacyRecordingsFolderShowConfirmation by remember { mutableStateOf(false) }
+    val hasChange = typedRecordingsFolder != state.recordingsFolder
 
     // show path change confirmation, warn user about recording files about to be moved
-    if (showConfirmation) {
+    if (moveAllRecordingsShowConfirmation) {
         // number of existing recordings
         val movingCount = RecordingService.listRecordings(state.recordingsFolder)
             .count { RecordingService.isAppRecording(it) }
         AlertDialog(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.shadow(elevation = 10.dp),
-            onDismissRequest = { showConfirmation = false },
+            onDismissRequest = { moveAllRecordingsShowConfirmation = false },
             title = { LargeTitleText(text = "Move all recordings") },
             text = {
                 LittleBodyText(
-                    "Do you really want to move ${if (movingCount == 1) "" else "all the"} $movingCount recording${if (movingCount == 1) "" else "s"} to ${typedFolder.ifBlank { SettingDao.DEFAULT_RECORDINGS_FOLDER }} folder?"
+                    "Do you really want to move ${if (movingCount == 1) "" else "all the"} $movingCount recording${if (movingCount == 1) "" else "s"} to ${typedRecordingsFolder.ifBlank { SettingDao.DEFAULT_RECORDINGS_FOLDER }} folder?"
                 )
             },
             confirmButton = {
                 ConfirmButton {
-                    onEvent(ToolEvent.SetRecordingsFolder(typedFolder))
-                    showConfirmation = false
+                    onEvent(ToolEvent.SetRecordingsFolder(typedRecordingsFolder))
+                    moveAllRecordingsShowConfirmation = false
                 }
             },
             dismissButton = {
-                DismissButton { showConfirmation = false }
-            }
-        )
+                DismissButton { moveAllRecordingsShowConfirmation = false }
+            })
+    }
+
+    if (resetLegacyRecordingsFolderShowConfirmation) {
+        AlertDialog(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.shadow(elevation = 10.dp),
+            onDismissRequest = { resetLegacyRecordingsFolderShowConfirmation = false },
+            title = { LargeTitleText(text = "Reset legacy recordings folder path") },
+            text = {
+                LittleBodyText(
+                    "Do you really want to reset the legacy recordings folder path to /storage/emulated/0/${SettingDao.DEFAULT_LEGACY_RECORDINGS_FOLDER}?"
+                )
+            },
+            confirmButton = {
+                ConfirmButton {
+                    onEvent(ToolEvent.ResetLegacyRecordingsFolder)
+                    resetLegacyRecordingsFolderShowConfirmation = false
+                }
+            },
+            dismissButton = {
+                DismissButton { resetLegacyRecordingsFolderShowConfirmation = false }
+            })
     }
 
     GenericSettingsCard("Recordings", modifier) {
         SwitchSetting(
-            "Live Session recordings", state.recordingsEnabled,
+            "Sync legacy recordings folder",
+            state.syncLegacyRecordings,
+            description = "Enable to choose a folder where you already have sets & dates recordings. Those recordings will be shown under the events as if they were recorded with the app"
+        ) {
+            onEvent(ToolEvent.SwitchSyncLegacyRecordingsFolder)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        if (state.syncLegacyRecordings) {
+            val textFieldColumnWidth = 230.dp
+            RowTitle(
+                "Legacy recordings folder:", "", textFieldColumnWidth
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            WavyTextComponent(
+                value = typedLegacyRecordingsFolder,
+                placeholder = "legacy recordings folder",
+                singleLine = true,
+                disableDelete = true,
+                firstCustomActionIcon = Icons.Default.RestartAlt,
+                firstCustomAction = {
+                    resetLegacyRecordingsFolderShowConfirmation = true
+                }) {
+                onEvent(ToolEvent.SetLegacyRecordingsFolder(it))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            LittleBodyText("The app will scan the legacy recordings folder for sets & dates recordings while scrolling the events in the home screen. The complete path of the legacy recordings folder currently is: /storage/emulated/0/${state.legacyRecordingsFolder}")
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+        SwitchSetting(
+            "Live Session recordings",
+            state.recordingsEnabled,
             description = "Record sets during a Live Session and play it back from session cards"
         ) {
             if (state.recordingsEnabled) {
@@ -115,8 +167,7 @@ fun RecordingsCard(
                     onEvent(ToolEvent.SwitchRecordingsEnabled)
                 }
             } else if (ContextCompat.checkSelfPermission(
-                    localContext,
-                    Manifest.permission.RECORD_AUDIO
+                    localContext, Manifest.permission.RECORD_AUDIO
                 ) == PackageManager.PERMISSION_GRANTED
             ) {
                 onEvent(ToolEvent.SwitchRecordingsEnabled)
@@ -130,29 +181,31 @@ fun RecordingsCard(
             Spacer(modifier = Modifier.height(8.dp))
             val textFieldColumnWidth = 230.dp
             RowTitle(
-                "Recordings folder:", "", textFieldColumnWidth
+                "Daygame app recordings folder:", "", textFieldColumnWidth
             )
+            Spacer(modifier = Modifier.height(8.dp))
             WavyTextComponent(
-                value = typedFolder,
+                value = typedRecordingsFolder,
                 placeholder = "recordings folder",
                 singleLine = true,
                 disableDelete = true,
-                firstCustomActionIcon = Icons.Default.Replay,
+                firstCustomActionIcon = Icons.AutoMirrored.Filled.CompareArrows,
                 firstCustomAction = {
                     if (RecordingService.state.value.state != RecordingStateEnum.IDLE) {
                         Toast.makeText(
-                            localContext,
-                            "Stop the recording first",
-                            Toast.LENGTH_SHORT
+                            localContext, "Stop the recording first", Toast.LENGTH_SHORT
                         ).show()
                     } else if (hasChange) {
-                        showConfirmation = true
+                        moveAllRecordingsShowConfirmation = true
                     }
-                }
-            ) {
-                typedFolder = it
+                }) {
+                typedRecordingsFolder = it
             }
-            Spacer(modifier = Modifier.height(5.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+            if (!state.recordingsFolder.equals(typedRecordingsFolder)) {
+                WavyPlaceholder("Touch the arrows icon on the side of the newly typed folder to move all the recordings to the new folder")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
             LittleBodyText("The recordings folder will be created and managed directly under the folder: /storage/emulated/0/${state.recordingsFolder}")
             Spacer(modifier = Modifier.height(8.dp))
             SliderSetting(

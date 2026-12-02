@@ -148,6 +148,8 @@ data class InputState(
     var saveLeadToLiveSession: Boolean = false,
     var recordingsEnabled: Boolean = false,
     var recordingsFolder: String = SettingDao.DEFAULT_RECORDINGS_FOLDER,
+    var syncLegacyRecordings: Boolean = false,
+    var legacyRecordingsFolder: String = SettingDao.DEFAULT_LEGACY_RECORDINGS_FOLDER,
     val recordingState: RecordingState = RecordingState(),
     val recordings: List<String> = emptyList(),
     val showDateMetronomeDialog: Boolean = false,

@@ -106,7 +106,7 @@ fun WavyTextComponent(
     val showSecondCustom = secondCustomActionIcon != null && secondCustomAction != null
     val hasActions = showDelete || showCopy || showFirstCustom || showSecondCustom
 
-    val endPaddingForActions = if (hasActions) 100.dp else 0.dp
+    val endPaddingForActions = if (hasActions) 80.dp else 0.dp
 
     Box(
         modifier = Modifier

@@ -436,14 +436,21 @@ class InputViewModel(
         )
     }
 
+    private val _recordingsEnabled = settingDao.getRecordingsEnabled()
     private val _recordingsFolder = settingDao.getRecordingsFolder()
+    private val _syncLegacyRecordings = settingDao.getSyncLegacyRecordings()
+    private val _legacyRecordingsFolder = settingDao.getLegacyRecordingsFolder()
     private val _recordingsSettings = combine(
+        _recordingsEnabled,
         _recordingsFolder,
-        settingDao.getRecordingsEnabled()
-    ) { recordingsFolder, recordingsEnabled ->
+        _syncLegacyRecordings,
+        _legacyRecordingsFolder
+    ) { recordingsEnabled, recordingsFolder, syncLegacyRecordings, legacyRecordingsFolder ->
         RecordingsSettingsState(
+            recordingsEnabled = recordingsEnabled.toBoolean(),
             recordingsFolder = recordingsFolder,
-            recordingsEnabled = recordingsEnabled.toBoolean()
+            syncLegacyRecordings = syncLegacyRecordings.toBoolean(),
+            legacyRecordingsFolder = legacyRecordingsFolder
         )
     }
 
@@ -558,6 +565,8 @@ class InputViewModel(
             datesByMonth = datesByMonth,
             recordingsEnabled = recordingsSettings.recordingsEnabled,
             recordingsFolder = recordingsSettings.recordingsFolder,
+            syncLegacyRecordings = recordingsSettings.syncLegacyRecordings,
+            legacyRecordingsFolder = recordingsSettings.legacyRecordingsFolder,
             recordingState = recordingState.copy(
                 triggerPullOClockWithRecordingsEnable = dialogSettings.triggerPullOClockWithRecordingsEnable,
                 stopRecordingOnNewEntryEnable = dialogSettings.stopRecordingOnNewEntryEnable

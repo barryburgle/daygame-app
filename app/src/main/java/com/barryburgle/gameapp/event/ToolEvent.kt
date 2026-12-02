@@ -40,6 +40,9 @@ sealed interface ToolEvent : GenericEvent {
     data class SetBackupFolder(val backupFolder: String) : ToolEvent
     data class SetRecordingsFolder(val recordingsFolder: String) : ToolEvent
     object SwitchRecordingsEnabled : ToolEvent
+    object SwitchSyncLegacyRecordingsFolder : ToolEvent
+    data class SetLegacyRecordingsFolder(val legacyRecordingsFolder: String) : ToolEvent
+    object ResetLegacyRecordingsFolder : ToolEvent
     data class SetAllSessions(val allSessions: List<AbstractSession>) : ToolEvent
     data class SetAllLeads(val allLeads: List<Lead>) : ToolEvent
     data class SetAllDates(val allDates: List<Date>) : ToolEvent
