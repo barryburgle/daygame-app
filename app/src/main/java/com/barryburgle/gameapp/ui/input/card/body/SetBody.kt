@@ -12,8 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.R
+import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.model.enums.SetSortType
+import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.set.SingleSet
+import com.barryburgle.gameapp.ui.utilities.RecordingsView
 import com.barryburgle.gameapp.ui.utilities.animation.AnimatedStaggeredItem
 import com.barryburgle.gameapp.ui.utilities.button.TweetLinkButton
 import com.barryburgle.gameapp.ui.utilities.quantifier.DescribedIcon
@@ -23,7 +26,11 @@ import com.barryburgle.gameapp.ui.utilities.quantifier.DescribedQuantifier
 fun SetBody(
     set: SingleSet,
     descriptionFontSize: TextUnit,
-    perfFontSize: TextUnit
+    perfFontSize: TextUnit,
+    onEvent: (GameEvent) -> Unit,
+    recordingState: RecordingState = RecordingState(),
+    recordings: List<String> = emptyList(),
+    recordingsEnabled: Boolean = false
 ) {
     Row(
         modifier = Modifier
@@ -85,6 +92,20 @@ fun SetBody(
         }
         AnimatedStaggeredItem(index = 5) {
             TweetLinkButton(set.tweetUrl)
+        }
+    }
+    if (recordings.isNotEmpty()) {
+        Spacer(modifier = Modifier.height(12.dp))
+        AnimatedStaggeredItem(index = 8) {
+            RecordingsView(
+                recordingState = recordingState,
+                recordingPaths = recordings,
+                recordingsEnabled = recordingsEnabled,
+                onTapPlaybackPlay = { onEvent(GameEvent.TapPlaybackPlay(it)) },
+                onTapPlaybackPause = { onEvent(GameEvent.TapPlaybackPause) },
+                onTapRecordingDelete = { onEvent(GameEvent.TapRecordingDelete(it)) },
+                onSetPlaybackPosition = { onEvent(GameEvent.SetPlaybackPosition(it)) }
+            )
         }
     }
 }

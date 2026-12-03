@@ -17,7 +17,6 @@ import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.service.FormatService
-import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.ui.utilities.RecordingsView
 import com.barryburgle.gameapp.ui.utilities.animation.AnimatedStaggeredItem
 import com.barryburgle.gameapp.ui.utilities.quantifier.DescribedQuantifier
@@ -34,7 +33,6 @@ fun SessionBody(
     onEvent: (GameEvent) -> Unit,
     recordingState: RecordingState = RecordingState(),
     recordings: List<String> = emptyList(),
-    recordingsFolder: String = "",
     recordingsEnabled: Boolean = false
 ) {
     Row(
@@ -124,14 +122,12 @@ fun SessionBody(
             )
         }
     }
-    val sessionRecordings = RecordingService.recordingsOf(abstractSession.id, recordings)
-    if (sessionRecordings.isNotEmpty()) {
+    if (recordings.isNotEmpty()) {
         Spacer(modifier = Modifier.height(12.dp))
         AnimatedStaggeredItem(index = 8) {
             RecordingsView(
                 recordingState = recordingState,
-                recordings = sessionRecordings,
-                recordingsFolder = recordingsFolder,
+                recordingPaths = recordings,
                 recordingsEnabled = recordingsEnabled,
                 onTapPlaybackPlay = { onEvent(GameEvent.TapPlaybackPlay(it)) },
                 onTapPlaybackPause = { onEvent(GameEvent.TapPlaybackPause) },

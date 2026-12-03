@@ -115,10 +115,10 @@ class RecordingService : Service() {
         // MediaPlayer only knows the duration of the file it has loaded. This function is used to
         // get the duration of a file that isn't playing.
         // it opens the file, so call it from a background dispatcher
-        fun durationOf(folder: String, fileName: String): Int {
+        fun durationOf(filePath: String): Int {
             val retriever = MediaMetadataRetriever()
             return try {
-                retriever.setDataSource(File(recordingsFolder(folder), fileName).absolutePath)
+                retriever.setDataSource(File(filePath).absolutePath)
                 retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                     ?.toIntOrNull() ?: 0
             } catch (e: Exception) {
@@ -140,8 +140,8 @@ class RecordingService : Service() {
          * Extracts the date/time when the media file was created.
          * Returns the timestamp in milliseconds, or 0 if unavailable.
          */
-        fun dateWrittenOf(folder: String, fileName: String): Long {
-            val file = File(recordingsFolder(folder), fileName)
+        fun dateWrittenOf(filePath: String): Long {
+            val file = File(filePath)
             if (!file.exists()) return 0L
 
             val retriever = MediaMetadataRetriever()
@@ -158,7 +158,7 @@ class RecordingService : Service() {
                     file.lastModified()
                 }
             } catch (e: Exception) {
-                Log.e("RecordingService", "Failed to extract date from $fileName", e)
+                Log.e("RecordingService", "Failed to extract date from $filePath", e)
                 file.lastModified()
             } finally {
                 retriever.release()

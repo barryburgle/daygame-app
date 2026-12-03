@@ -137,8 +137,7 @@ fun LiveSessionBody(
     Spacer(modifier = Modifier.height(12.dp))
     RecordingsView(
         recordingState = recordingState,
-        recordings = RecordingService.recordingsOf(abstractSession.id, recordings),
-        recordingsFolder = recordingsFolder,
+        recordingPaths = recordings,
         recordingsEnabled = recordingsEnabled,
         onTapPlaybackPlay = { onEvent(GameEvent.TapPlaybackPlay(it)) },
         onTapPlaybackPause = { onEvent(GameEvent.TapPlaybackPause) },

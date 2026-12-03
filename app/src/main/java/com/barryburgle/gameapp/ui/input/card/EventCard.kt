@@ -779,10 +779,22 @@ fun EventCard(
                                 )
                             }
                             if (SingleSet::class.java.simpleName.equals(sortableGameEvent.classType)) {
-                                SetBody(sortableGameEvent.event as SingleSet, 10.sp, 15.sp)
+                                SetBody(
+                                    sortableGameEvent.event as SingleSet, 10.sp, 15.sp,
+                                    onEvent,
+                                    recordingState,
+                                    recordings,
+                                    recordingsEnabled
+                                )
                             }
                             if (Date::class.java.simpleName.equals(sortableGameEvent.classType)) {
-                                DateBody(sortableGameEvent.event as Date, 10.sp, 15.sp)
+                                DateBody(
+                                    sortableGameEvent.event as Date, 10.sp, 15.sp,
+                                    onEvent,
+                                    recordingState,
+                                    recordings,
+                                    recordingsEnabled
+                                )
                             }
                             if (AchievedChallenge::class.java.simpleName.equals(sortableGameEvent.classType)) {
                                 ChallengeBody(

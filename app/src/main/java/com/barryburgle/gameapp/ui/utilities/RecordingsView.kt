@@ -82,8 +82,7 @@ import kotlin.math.sin
 @Preview
 fun RecordingsView(
     recordingState: RecordingState = RecordingState(),
-    recordings: List<String> = emptyList(),
-    recordingsFolder: String = "",
+    recordingPaths: List<String> = emptyList(),
     recordingsEnabled: Boolean = false,
     onTapPlaybackPlay: (String) -> Unit = {},
     onTapPlaybackPause: () -> Unit = {},
@@ -112,13 +111,13 @@ fun RecordingsView(
     }
 
     var dropdownExpanded by remember { mutableStateOf(false) }
-    var selectedRecording by remember(recordings) {
-        mutableStateOf(recordingState.activeFileName.takeIf { it in recordings }
-            ?: recordings.firstOrNull())
+    var selectedRecording by remember(recordingPaths) {
+        mutableStateOf(recordingState.activeFileName.takeIf { it in recordingPaths }
+            ?: recordingPaths.firstOrNull())
     }
 
-    if (selectedRecording !in recordings) {
-        selectedRecording = recordings.firstOrNull()
+    if (selectedRecording !in recordingPaths) {
+        selectedRecording = recordingPaths.firstOrNull()
     }
 
     val currentRecording = selectedRecording
@@ -139,14 +138,14 @@ fun RecordingsView(
         }
     }
 
-    LaunchedEffect(currentRecording, recordingsFolder) {
-        if (currentRecording != null && recordingsFolder.isNotEmpty()) {
+    LaunchedEffect(currentRecording) {
+        if (currentRecording != null) {
             fileDurationMs = withContext(Dispatchers.IO) {
-                RecordingService.durationOf(recordingsFolder, currentRecording)
+                RecordingService.durationOf(currentRecording)
             }
 
             fileDateWritten = withContext(Dispatchers.IO) {
-                getFileDateWritten(recordingsFolder, currentRecording)
+                getFileDateWritten(currentRecording)
             }
         } else {
             fileDurationMs = 0
@@ -226,7 +225,7 @@ fun RecordingsView(
                 Dropdown(
                     expanded = dropdownExpanded,
                     onDismissRequest = { dropdownExpanded = false },
-                    items = recordings,
+                    items = recordingPaths,
                     onItemClick = { recording ->
                         selectedRecording = recording
                         dropdownExpanded = false
@@ -234,14 +233,12 @@ fun RecordingsView(
                     var itemDateWritten by remember(recording) { mutableStateOf<LocalDateTime?>(null) }
                     var itemDuration by remember(recording) { mutableIntStateOf(0) }
 
-                    LaunchedEffect(recording, recordingsFolder) {
-                        if (recordingsFolder.isNotEmpty()) {
-                            itemDateWritten = withContext(Dispatchers.IO) {
-                                getFileDateWritten(recordingsFolder, recording)
-                            }
-                            itemDuration = withContext(Dispatchers.IO) {
-                                RecordingService.durationOf(recordingsFolder, recording)
-                            }
+                    LaunchedEffect(recording) {
+                        itemDateWritten = withContext(Dispatchers.IO) {
+                            getFileDateWritten(recording)
+                        }
+                        itemDuration = withContext(Dispatchers.IO) {
+                            RecordingService.durationOf(recording)
                         }
                     }
 
@@ -281,7 +278,7 @@ fun RecordingsView(
                         onClick = {
                             pendingDeletion = PendingDeletionState(
                                 currentRecording,
-                                getFileDateWritten(recordingsFolder, currentRecording)
+                                getFileDateWritten(currentRecording)
                             )
                         },
                         imageVector = Icons.Default.Delete,
@@ -362,9 +359,9 @@ fun RecordingsView(
 }
 
 private fun getFileDateWritten(
-    recordingsFolder: String, currentRecording: String
+    currentRecording: String
 ): LocalDateTime? {
-    val fetchedDateWrittenMs = RecordingService.dateWrittenOf(recordingsFolder, currentRecording)
+    val fetchedDateWrittenMs = RecordingService.dateWrittenOf(currentRecording)
 
     return if (fetchedDateWrittenMs <= 0L) {
         LocalDateTime.now()
