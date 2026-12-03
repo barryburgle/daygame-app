@@ -151,6 +151,15 @@ fun RecordingsCard(
                 onEvent(ToolEvent.SetLegacyRecordingsFolder(it))
             }
             Spacer(modifier = Modifier.height(8.dp))
+            val foundLegacyRecordings =
+                RecordingService.listRecordings(state.legacyRecordingsFolder).size
+            LittleBodyText("Found $foundLegacyRecordings legacy recordings.")
+            Spacer(modifier = Modifier.height(8.dp))
+            LittleBodyText(
+                text = "In some cases, your legacy recording might be living in some unaccessible storage for Daygame app. Therefore, when selecting a folder you will not see recordings detected. To sync up your legacy recording with your events, you must then move all your legacy recording in a separate folder such as downloads, recordings, or a new folder you created on your device.",
+                color = MaterialTheme.colorScheme.error
+            )
+            Spacer(modifier = Modifier.height(8.dp))
             LittleBodyText("The app will scan the legacy recordings folder for sets & dates recordings while scrolling the events in the home screen. The complete path of the legacy recordings folder currently is: /storage/emulated/0/${state.legacyRecordingsFolder}")
             Spacer(modifier = Modifier.height(8.dp))
         }
@@ -205,6 +214,10 @@ fun RecordingsCard(
             if (!state.recordingsFolder.equals(typedRecordingsFolder)) {
                 WavyPlaceholder("Touch the arrows icon on the side of the newly typed folder to move all the recordings to the new folder")
             }
+            Spacer(modifier = Modifier.height(8.dp))
+            val foundDaygameAppRecordings =
+                RecordingService.listRecordings(state.legacyRecordingsFolder).size
+            LittleBodyText("Found $foundDaygameAppRecordings recordings.")
             Spacer(modifier = Modifier.height(8.dp))
             LittleBodyText("The recordings folder will be created and managed directly under the folder: /storage/emulated/0/${state.recordingsFolder}")
             Spacer(modifier = Modifier.height(8.dp))

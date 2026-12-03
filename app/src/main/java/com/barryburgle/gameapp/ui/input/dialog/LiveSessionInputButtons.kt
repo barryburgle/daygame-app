@@ -71,7 +71,7 @@ fun LiveSessionInputButtons(
             "Recording",
             "Do you want to discard the ongoing recording?",
             onConfirmRequest = {
-                onTapRecordingDiscard(recordingState.activeFileName.orEmpty())
+                onTapRecordingDiscard(recordingState.activeFilePath.orEmpty())
                 Toast.makeText(
                     localContext,
                     "Record discarded",
@@ -234,7 +234,7 @@ fun LiveSessionInputButtons(
                                         }
                                     }
                                 }, onLongClick = {
-                                    pendingDiscarding = recordingState.activeFileName
+                                    pendingDiscarding = recordingState.activeFilePath
                                 },
                                 imageVector = if (recordingState.state == RecordingStateEnum.RECORDING) Icons.Default.Stop else Icons.Default.FiberManualRecord,
                                 modifier = Modifier.scale(1.5f),

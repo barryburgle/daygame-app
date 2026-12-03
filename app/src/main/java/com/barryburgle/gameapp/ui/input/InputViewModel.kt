@@ -642,7 +642,7 @@ class InputViewModel(
                 val recorder = RecordingService.state.value
                 val activeIsThisSessions = RecordingService.recordingsOf(
                     event.abstractSession.id,
-                    listOfNotNull(recorder.activeFileName)
+                    listOfNotNull(recorder.activeFilePath)
                 ).isNotEmpty()
                 if (activeIsThisSessions) {
                     if (recorder.state.isRecording()) {
@@ -1028,8 +1028,7 @@ class InputViewModel(
                     Toast.makeText(context, "Stop the recording first", Toast.LENGTH_SHORT).show()
                 } else {
                     startPlayback(
-                        event.fileName,
-                        state.value.recordingsFolder,
+                        event.filePath,
                         AudioRecordingQualityEnum.fromKey(state.value.audioRecordingQuality).bitrate,
                         AudioRecordingQualityEnum.fromKey(state.value.audioRecordingQuality).sampleRate
                     )
@@ -1053,7 +1052,7 @@ class InputViewModel(
                     Toast.makeText(context, "Stop the recording first", Toast.LENGTH_SHORT).show()
                 } else {
                     // stop the player before deleting the file
-                    if (RecordingService.state.value.activeFileName == event.fileName) {
+                    if (RecordingService.state.value.activeFilePath == event.fileName) {
                         stopPlayback()
                     }
                     val folder = state.value.recordingsFolder
@@ -2032,12 +2031,11 @@ class InputViewModel(
             })
     }
 
-    private fun startPlayback(fileName: String, folder: String, bitRate: Int, sampleRate: Int) {
+    private fun startPlayback(filePath: String, bitRate: Int, sampleRate: Int) {
         context.startService(
             Intent(context, RecordingService::class.java).apply {
                 action = RecordingActionEnum.START_PLAYBACK.action
-                putExtra(RecordingService.EXTRA_FILE_NAME, fileName)
-                putExtra(RecordingService.EXTRA_FOLDER, folder)
+                putExtra(RecordingService.EXTRA_FILE_PATH, filePath)
                 putExtra(RecordingService.EXTRA_BIT_RATE, bitRate)
                 putExtra(RecordingService.EXTRA_SAMPLE_RATE, sampleRate)
             })

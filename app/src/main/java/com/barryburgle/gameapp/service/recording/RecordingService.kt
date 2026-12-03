@@ -32,8 +32,14 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 
@@ -41,7 +47,7 @@ class RecordingService : Service() {
 
     companion object {
         const val EXTRA_SESSION_ID = "EXTRA_SESSION_ID"
-        const val EXTRA_FILE_NAME = "EXTRA_FILE_NAME"
+        const val EXTRA_FILE_PATH = "EXTRA_FILE_PATH"
         const val EXTRA_POSITION_MS = "EXTRA_POSITION_MS"
         const val EXTRA_FOLDER = "EXTRA_FOLDER"
         const val EXTRA_BIT_RATE = "EXTRA_BIT_RATE"
@@ -50,6 +56,7 @@ class RecordingService : Service() {
         const val RECORDING_FILE_NAME = "dg"
         const val RECORDING_FILE_EXTENSION = ".m4a"
         const val NOTIFICATION_ID = 101
+        private val SUPPORTED_AUDIO_EXTENSIONS = setOf(".m4a", ".mp3", ".wav")
 
         private val _state = MutableStateFlow(RecordingState())
         val state = _state.asStateFlow() // non-mutable public state flow
@@ -99,10 +106,73 @@ class RecordingService : Service() {
 
         // lists every recording of every session: session cards filter by their own dg<id>_ prefix.
         // descending so each card lists newest first
-        fun listRecordings(folder: String): List<String> = recordingsFolder(folder)
-            .listFiles()?.filter { it.name.endsWith(RECORDING_FILE_EXTENSION) }
-            ?.map { it.name }?.sortedDescending() ?: emptyList()
+        fun listRecordings(folder: String): List<String> = recordingsFolder(folder).listFiles()
+            ?.filter { it.name.endsWith(RECORDING_FILE_EXTENSION) }?.map { it.name }
+            ?.sortedDescending() ?: emptyList()
 
+        /**
+         * Scans filesystem attributes (creation/modified time in seconds) for `.m4a`, `.mp3`, and `.wav`
+         * files in [folder] whose recording start falls on [eventDate] between
+         * `[startTime - 10 minutes, endTime + 10 minutes]`.
+         * Call from a background dispatcher (`Dispatchers.IO`) during UI scrolling.
+         */
+        fun findRecordingsInWindow(
+            eventDate: LocalDate, startTime: LocalTime, endTime: LocalTime, folder: String
+        ): List<String> {
+            val dir = recordingsFolder(folder)
+            if (!dir.exists() || !dir.isDirectory) return emptyList()
+
+            val zoneId = ZoneId.systemDefault()
+            val windowStart = LocalDateTime.of(eventDate, startTime).minusMinutes(10)
+            val rawWindowEnd = LocalDateTime.of(eventDate, endTime).plusMinutes(10)
+            val windowEnd = if (rawWindowEnd.isBefore(windowStart)) {
+                rawWindowEnd.plusDays(1)
+            } else {
+                rawWindowEnd
+            }
+
+            val windowStartSec = windowStart.atZone(zoneId).toEpochSecond()
+            val windowEndSec = windowEnd.atZone(zoneId).toEpochSecond()
+
+            val entries = try {
+                Files.newDirectoryStream(dir.toPath())
+            } catch (e: Exception) {
+                Log.e("RecordingService", "Failed to scan directory ${dir.absolutePath}", e)
+                return emptyList()
+            }
+
+            val matches = ArrayList<String>(8)
+            entries.use { stream ->
+                for (path in stream) {
+                    val fileName = path.fileName?.toString() ?: continue
+                    val dotIndex = fileName.lastIndexOf('.')
+                    if (dotIndex < 0) continue
+                    val ext = fileName.substring(dotIndex).lowercase(Locale.US)
+                    if (ext !in SUPPORTED_AUDIO_EXTENSIONS) continue
+
+                    val startSec = filesystemStartSeconds(path, zoneId) ?: continue
+                    if (startSec in windowStartSec..windowEndSec) {
+                        matches.add(path.toString())
+                    }
+                }
+            }
+
+            matches.sortDescending()
+            return matches
+        }
+
+        private fun filesystemStartSeconds(path: Path, zoneId: ZoneId): Long? {
+            return try {
+                val attrs = Files.readAttributes(path, BasicFileAttributes::class.java)
+                if (!attrs.isRegularFile) return null
+                val createdSec = attrs.creationTime().toInstant().atZone(zoneId).toEpochSecond()
+                val modifiedSec =
+                    attrs.lastModifiedTime().toInstant().atZone(zoneId).toEpochSecond()
+                if (createdSec > 0L) minOf(createdSec, modifiedSec) else modifiedSec
+            } catch (_: Exception) {
+                null
+            }
+        }
 
         // return list of recordings for a session
         fun recordingsOf(sessionId: Long?, recordings: List<String>): List<String> =
@@ -223,8 +293,7 @@ class RecordingService : Service() {
             )
 
             RecordingActionEnum.START_PLAYBACK.action -> startPlayback(
-                intent.getStringExtra(EXTRA_FILE_NAME),
-                intent.getStringExtra(EXTRA_FOLDER).orEmpty()
+                intent.getStringExtra(EXTRA_FILE_PATH)
             )
 
             RecordingActionEnum.PAUSE_PLAYBACK.action -> pausePlayback()
@@ -322,36 +391,36 @@ class RecordingService : Service() {
     }
 
     private fun discardRecording(folder: String) {
-        val currentFileName = _state.value.activeFileName
+        val currentFilePath = _state.value.activeFilePath
         stopRecording()
-        if (currentFileName != null) {
-            File(recordingsFolder(folder), currentFileName).delete()
+        if (currentFilePath != null) {
+            File(recordingsFolder(folder), currentFilePath).delete()
         } else {
             throw RuntimeException("Not active file to discard")
         }
     }
 
-    private fun startPlayback(fileName: String?, folder: String) {
+    private fun startPlayback(filePath: String?) {
         // no playing back while the mic is capturing
-        if (fileName == null || _state.value.state.isRecording()) {
+        if (filePath == null || _state.value.state.isRecording()) {
             return
         }
         // same file paused: pick up where it was left
-        if (_state.value.state == RecordingStateEnum.PLAYBACK_PAUSED && _state.value.activeFileName == fileName) {
+        if (_state.value.state == RecordingStateEnum.PLAYBACK_PAUSED && _state.value.activeFilePath == filePath) {
             player?.start()
-            _state.value = RecordingState(RecordingStateEnum.PLAYING, fileName)
+            _state.value = RecordingState(RecordingStateEnum.PLAYING, filePath)
             startProgressTicker()
             return
         }
         releasePlayer()
         try {
             player = MediaPlayer().apply {
-                setDataSource(File(recordingsFolder(folder), fileName).absolutePath)
+                setDataSource(File(filePath).absolutePath)
                 setOnCompletionListener { stopPlayback() }
                 prepare()
                 start()
             }
-            _state.value = RecordingState(RecordingStateEnum.PLAYING, fileName)
+            _state.value = RecordingState(RecordingStateEnum.PLAYING, filePath)
             startProgressTicker()
         } catch (e: Exception) {
             Log.e("RecordingService", e.message, e)
@@ -366,7 +435,7 @@ class RecordingService : Service() {
             player?.pause()
             _state.value = RecordingState(
                 RecordingStateEnum.PLAYBACK_PAUSED,
-                _state.value.activeFileName
+                _state.value.activeFilePath
             )
             // stop ticking but publish where it stopped: the thumb stays there and stays draggable
             progressJob?.cancel()

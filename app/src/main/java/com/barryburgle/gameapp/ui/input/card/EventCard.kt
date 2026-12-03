@@ -3,8 +3,6 @@ package com.barryburgle.gameapp.ui.input.card
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.provider.ContactsContract
 import android.widget.Toast
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -774,7 +772,6 @@ fun EventCard(
                                     onEvent,
                                     recordingState,
                                     recordings,
-                                    recordingsFolder,
                                     recordingsEnabled
                                 )
                             }

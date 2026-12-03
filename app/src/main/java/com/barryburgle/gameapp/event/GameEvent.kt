@@ -79,7 +79,7 @@ sealed interface GameEvent : GenericEvent {
     data class TapRecordingStart(val sessionId: Long, val interval: Int) : GameEvent
     object TapRecordingStop : GameEvent
     data class TapRecordingDiscard(val fileName: String) : GameEvent
-    data class TapPlaybackPlay(val fileName: String) : GameEvent
+    data class TapPlaybackPlay(val filePath: String) : GameEvent
     object TapPlaybackPause : GameEvent
     data class SetPlaybackPosition(val positionMs: Int) : GameEvent
     data class TapRecordingDelete(val fileName: String) : GameEvent

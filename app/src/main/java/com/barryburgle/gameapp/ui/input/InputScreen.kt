@@ -93,6 +93,7 @@ import com.barryburgle.gameapp.model.set.SingleSet
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.service.exchange.DataExchangeService
 import com.barryburgle.gameapp.service.notification.PersistentNotificationService
+import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.ui.input.button.FloatingInputButton
 import com.barryburgle.gameapp.ui.input.card.EventCard
 import com.barryburgle.gameapp.ui.input.card.SummaryCard
@@ -467,7 +468,12 @@ fun InputScreen(
                                         state.followCount,
                                         state.liveSessionShareEnabled,
                                         state.recordingState,
-                                        state.recordings,
+                                        getEventRecordings(
+                                            sessionList.first(),
+                                            state.recordings,
+                                            state.recordingsFolder,
+                                            state.legacyRecordingsFolder
+                                        ),
                                         state.recordingsFolder,
                                         state.recordingsEnabled,
                                         state.pullOClockReminderInterval,
@@ -516,7 +522,12 @@ fun InputScreen(
                                 state.neverShareLeadInfo,
                                 state.copyReportOnClipboard,
                                 recordingState = state.recordingState,
-                                recordings = state.recordings,
+                                recordings = getEventRecordings(
+                                    sortableGameEvent,
+                                    state.recordings,
+                                    state.recordingsFolder,
+                                    state.legacyRecordingsFolder
+                                ),
                                 recordingsFolder = state.recordingsFolder,
                                 recordingsEnabled = state.recordingsEnabled,
                                 allSessions = state.allSessions,
@@ -779,4 +790,26 @@ fun liveSessionPulsingColor(
         label = "pulsing-icon-color"
     )
     return animatedColor
+}
+
+fun getEventRecordings(
+    sortableGameEvent: SortableGameEvent,
+    daygameAppRecordings: List<String>,
+    daygameAppRecordingsFolder: String,
+    legacyRecordingFolder: String,
+): List<String> {
+    if (AbstractSession::class.java.simpleName.equals(sortableGameEvent.classType)) {
+        val abstractSession = sortableGameEvent.event as AbstractSession
+        val sessionDaygameAppRecordings =
+            RecordingService.recordingsOf(abstractSession.id, daygameAppRecordings)
+                .map { "/storage/emulated/0/$daygameAppRecordingsFolder/$it" }
+        val sessionLegacyRecordings = RecordingService.findRecordingsInWindow(
+            FormatService.parseDate(abstractSession.date),
+            FormatService.parseTime(abstractSession.startHour),
+            FormatService.parseTime(abstractSession.endHour),
+            legacyRecordingFolder
+        )
+        return sessionDaygameAppRecordings + sessionLegacyRecordings
+    }
+    return emptyList()
 }

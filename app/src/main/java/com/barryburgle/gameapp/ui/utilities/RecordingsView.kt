@@ -69,7 +69,7 @@ import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
 import com.barryburgle.gameapp.ui.utilities.dropdown.Dropdown
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
-import com.barryburgle.gameapp.ui.utilities.text.body.MediumBodyText
+import com.barryburgle.gameapp.ui.utilities.text.title.MediumTitleText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -112,7 +112,7 @@ fun RecordingsView(
 
     var dropdownExpanded by remember { mutableStateOf(false) }
     var selectedRecording by remember(recordingPaths) {
-        mutableStateOf(recordingState.activeFileName.takeIf { it in recordingPaths }
+        mutableStateOf(recordingState.activeFilePath.takeIf { it in recordingPaths }
             ?: recordingPaths.firstOrNull())
     }
 
@@ -122,7 +122,7 @@ fun RecordingsView(
 
     val currentRecording = selectedRecording
     val isThisPlaying =
-        recordingState.state == RecordingStateEnum.PLAYING && recordingState.activeFileName == currentRecording
+        recordingState.state == RecordingStateEnum.PLAYING && recordingState.activeFilePath == currentRecording
 
     // Local component progress and dragging state
     var localProgress by remember(currentRecording) { mutableFloatStateOf(0f) }
@@ -196,25 +196,16 @@ fun RecordingsView(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.AudioFile,
-                        contentDescription = "Recordings",
-                        modifier = Modifier
-                            .height(25.dp)
-                            .scale(1.3f)
-                    )
                     Column(
-                        modifier = Modifier.fillMaxWidth(0.85f),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        val filename = currentRecording?.let { name ->
-                            if (name.length > 15) "${name.take(5)}...${name.takeLast(10)}" else name
-                        } ?: NO_RECORDING_AVAILABLE
+                        val filename = currentRecording ?: NO_RECORDING_AVAILABLE
                         RecordingMainInfo(fileDateWrittenText, fileDurationMs)
                         if (filename != NO_RECORDING_AVAILABLE) {
                             Spacer(modifier = Modifier.height(5.dp))
                             LittleBodyText(
-                                text = "File: " + filename,
+                                text = "Path: " + currentRecording,
                                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.5f)
                             )
                             Spacer(modifier = Modifier.height(5.dp))
@@ -376,16 +367,17 @@ private fun RecordingMainInfo(
     fileDurationMs: Int
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.SpaceAround
         ) {
-            MediumBodyText(fileDateWrittenText)
+            MediumTitleText(fileDateWrittenText, true)
             if (fileDurationMs != 0) {
                 Column(
                     modifier = Modifier.background(
