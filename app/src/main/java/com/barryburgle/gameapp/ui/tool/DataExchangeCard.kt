@@ -43,10 +43,10 @@ import com.barryburgle.gameapp.service.csv.SessionCsvService
 import com.barryburgle.gameapp.service.csv.SetCsvService
 import com.barryburgle.gameapp.service.csv.SettingCsvService
 import com.barryburgle.gameapp.service.exchange.DataExchangeService
-import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.tool.utils.FilenameComposable
 import com.barryburgle.gameapp.ui.tool.utils.RowTitle
+import com.barryburgle.gameapp.ui.utilities.FolderPickerTextbox
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
@@ -70,6 +70,7 @@ fun DataExchangeCard(
     dateModelCsvService: DateModelCsvService,
     settingCsvService: SettingCsvService,
     csvFindService: CSVFindService,
+    folderPicker: (onFolderPicked: (String) -> Unit) -> Unit,
     onEvent: (ToolEvent) -> Unit
 ) {
     var icon: ImageVector? = null
@@ -154,22 +155,22 @@ fun DataExchangeCard(
                                 modifier = Modifier.width(textFieldColumnWidth),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                WavyTextComponent(
+                                FolderPickerTextbox(
                                     value = if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                         state.exportFolder
                                     } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
                                         state.importFolder
                                     } else "",
                                     placeholder = "${cardTitle.lowercase()} folder",
-                                    singleLine = true,
-                                    disableDelete = true
-                                ) {
-                                    if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
-                                        onEvent(ToolEvent.SetExportFolder(it))
-                                    } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
-                                        onEvent(ToolEvent.SetImportFolder(it))
+                                    folderPicker = folderPicker,
+                                    onValueChange = {
+                                        if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
+                                            onEvent(ToolEvent.SetExportFolder(it))
+                                        } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
+                                            onEvent(ToolEvent.SetImportFolder(it))
+                                        }
                                     }
-                                }
+                                )
                             }
                             Column(
                                 modifier = Modifier.fillMaxWidth(),

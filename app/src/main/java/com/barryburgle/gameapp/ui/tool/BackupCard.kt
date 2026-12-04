@@ -24,9 +24,9 @@ import com.barryburgle.gameapp.event.GenericEvent
 import com.barryburgle.gameapp.event.ToolEvent
 import com.barryburgle.gameapp.service.csv.CSVFindService
 import com.barryburgle.gameapp.service.exchange.DataExchangeService
-import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.tool.utils.RowTitle
+import com.barryburgle.gameapp.ui.utilities.FolderPickerTextbox
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
 import com.barryburgle.gameapp.ui.utilities.setting.CountSetting
 import com.barryburgle.gameapp.ui.utilities.setting.IconButtonSetting
@@ -42,6 +42,7 @@ fun BackupCard(
     state: ToolsState,
     modifier: Modifier,
     csvFindService: CSVFindService,
+    folderPicker: (onFolderPicked: (String) -> Unit) -> Unit,
     onEvent: (ToolEvent) -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -111,14 +112,12 @@ fun BackupCard(
                         RowTitle(
                             "Backup folder:", "", textFieldColumnWidth
                         )
-                        WavyTextComponent(
+                        FolderPickerTextbox(
                             value = state.backupFolder,
                             placeholder = "backup folder",
-                            singleLine = true,
-                            disableDelete = true
-                        ) {
-                            onEvent(ToolEvent.SetBackupFolder(it))
-                        }
+                            folderPicker = folderPicker,
+                            onValueChange = { onEvent(ToolEvent.SetBackupFolder(it)) }
+                        )
                         LittleBodyText("The backup folder will be created and managed directly under the export folder: /storage/emulated/0/${state.exportFolder}/${state.backupFolder}")
                         CountSetting(
                             text = "Keep last ${state.lastBackup} backups",

@@ -66,6 +66,7 @@ fun WavyTextComponent(
     firstCustomAction: (() -> Unit)? = null,
     secondCustomActionIcon: ImageVector? = null,
     secondCustomAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
     onValueChange: (String) -> Unit,
 ) {
     val scaleAnim = remember { Animatable(0f) }
@@ -109,7 +110,7 @@ fun WavyTextComponent(
     val endPaddingForActions = if (hasActions) 80.dp else 0.dp
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .graphicsLayer {
                 scaleX = scaleAnim.value
                 scaleY = scaleAnim.value

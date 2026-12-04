@@ -1,6 +1,11 @@
 package com.barryburgle.gameapp.ui.tool
 
 import android.content.pm.PackageInfo
+import android.net.Uri
+import android.os.storage.StorageManager
+import android.provider.DocumentsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -15,6 +20,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalConfiguration
@@ -62,6 +71,44 @@ fun ToolsScreen(
     val dateModelCsvService = DateModelCsvService()
     val settingCsvService = SettingCsvService()
     val csvFindService = CSVFindService()
+    // The folder picker is created once here and handed down to every card that needs it.
+    // The picker does not need to know what the folder is for: the card that opens it passes
+    // a callback that receives the picked folder, so each card can update its own state/event.
+    var onFolderPicked by remember { mutableStateOf<((String) -> Unit)?>(null) }
+    val folderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            val documentId = runCatching { DocumentsContract.getTreeDocumentId(uri) }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: uri.lastPathSegment?.takeIf { it.isNotBlank() }
+            if (documentId != null) {
+                // "primary:Downloads/foo" -> "Downloads/foo".
+                // "<sd-uuid>:foo" -> "SD card name/foo".
+                val volumeId = documentId.substringBefore(":", missingDelimiterValue = "")
+                val relativePath = documentId
+                    .substringAfter(":", missingDelimiterValue = documentId)
+                    .trim('/')
+                val folder = if (volumeId.isBlank() || volumeId == "primary") {
+                    relativePath
+                } else {
+                    val volumeName = context.getSystemService(StorageManager::class.java)
+                        ?.storageVolumes
+                        ?.firstOrNull { it.uuid.equals(volumeId, ignoreCase = true) }
+                        ?.getDescription(context)
+                        ?.takeIf { it.isNotBlank() }
+                        ?: volumeId
+                    if (relativePath.isEmpty()) volumeName else "$volumeName/$relativePath"
+                }
+                onFolderPicked?.invoke(folder)
+            }
+        }
+    }
+    val folderPicker: (onFolderPicked: (String) -> Unit) -> Unit = { onPicked ->
+        onFolderPicked = onPicked
+        folderPickerLauncher.launch(null)
+    }
     if (state.isCleaning) {
         DeleteDialog(state = state, onEvent = onEvent, "Clear data", csvFindService)
     }
@@ -156,7 +203,8 @@ fun ToolsScreen(
                     RecordingsCard(
                         state = state,
                         onEvent = onEvent,
-                        modifier = settingsCardModifier
+                        modifier = settingsCardModifier,
+                        folderPicker = folderPicker
                     )
                 }
             }
@@ -193,7 +241,8 @@ fun ToolsScreen(
                         state = state,
                         onEvent = onEvent,
                         modifier = settingsCardModifier,
-                        csvFindService = csvFindService
+                        csvFindService = csvFindService,
+                        folderPicker = folderPicker
                     )
                 }
             }
@@ -217,7 +266,8 @@ fun ToolsScreen(
                         datePhaseCsvService = datePhaseCsvService,
                         dateModelCsvService = dateModelCsvService,
                         settingCsvService = settingCsvService,
-                        csvFindService = csvFindService
+                        csvFindService = csvFindService,
+                        folderPicker = folderPicker
                     )
                 }
             }
@@ -243,7 +293,8 @@ fun ToolsScreen(
                         datePhaseCsvService = datePhaseCsvService,
                         dateModelCsvService = dateModelCsvService,
                         settingCsvService = settingCsvService,
-                        csvFindService = csvFindService
+                        csvFindService = csvFindService,
+                        folderPicker = folderPicker
                     )
                 }
             }

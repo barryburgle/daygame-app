@@ -36,12 +36,12 @@ import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
 import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
-import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
 import com.barryburgle.gameapp.ui.tool.dialog.ConfirmButton
 import com.barryburgle.gameapp.ui.tool.dialog.DismissButton
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.tool.utils.RowTitle
 import com.barryburgle.gameapp.ui.utilities.BasicAnimatedVisibility
+import com.barryburgle.gameapp.ui.utilities.FolderPickerTextbox
 import com.barryburgle.gameapp.ui.utilities.setting.SliderSetting
 import com.barryburgle.gameapp.ui.utilities.setting.SwitchSetting
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
@@ -50,7 +50,10 @@ import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
 @ExperimentalMaterial3Api
 @Composable
 fun RecordingsCard(
-    state: ToolsState, modifier: Modifier, onEvent: (ToolEvent) -> Unit
+    state: ToolsState,
+    modifier: Modifier,
+    folderPicker: (onFolderPicked: (String) -> Unit) -> Unit,
+    onEvent: (ToolEvent) -> Unit
 ) {
     val localContext = LocalContext.current.applicationContext
     // check if permission was accepted
@@ -147,17 +150,16 @@ fun RecordingsCard(
                 "Legacy recordings folder:", "", textFieldColumnWidth
             )
             Spacer(modifier = Modifier.height(8.dp))
-            WavyTextComponent(
+            FolderPickerTextbox(
                 value = typedLegacyRecordingsFolder,
                 placeholder = "legacy recordings folder",
-                singleLine = true,
-                disableDelete = true,
+                folderPicker = folderPicker,
                 firstCustomActionIcon = Icons.Default.RestartAlt,
                 firstCustomAction = {
                     resetLegacyRecordingsFolderShowConfirmation = true
-                }) {
-                onEvent(ToolEvent.SetLegacyRecordingsFolder(it))
-            }
+                },
+                onValueChange = { onEvent(ToolEvent.SetLegacyRecordingsFolder(it)) }
+            )
             Spacer(modifier = Modifier.height(8.dp))
             val foundLegacyRecordings =
                 RecordingService.listRecordings(state.legacyRecordingsFolder).size
@@ -221,11 +223,10 @@ fun RecordingsCard(
                 "Daygame app recordings folder:", "", textFieldColumnWidth
             )
             Spacer(modifier = Modifier.height(8.dp))
-            WavyTextComponent(
+            FolderPickerTextbox(
                 value = typedRecordingsFolder,
                 placeholder = "recordings folder",
-                singleLine = true,
-                disableDelete = true,
+                folderPicker = folderPicker,
                 firstCustomActionIcon = Icons.AutoMirrored.Filled.CompareArrows,
                 firstCustomAction = {
                     if (RecordingService.state.value.state != RecordingStateEnum.IDLE) {
@@ -235,9 +236,9 @@ fun RecordingsCard(
                     } else if (hasChange) {
                         moveAllRecordingsShowConfirmation = true
                     }
-                }) {
-                typedRecordingsFolder = it
-            }
+                },
+                onValueChange = { typedRecordingsFolder = it }
+            )
             Spacer(modifier = Modifier.height(8.dp))
             if (!state.recordingsFolder.equals(typedRecordingsFolder)) {
                 WavyPlaceholder("Touch the arrows icon on the side of the newly typed folder to move all the recordings to the new folder")
