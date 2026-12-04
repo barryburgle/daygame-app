@@ -290,7 +290,7 @@ fun RadarScreen(
                                 )
                             }
                             LittleBodyText(
-                                "Show leads color legend:",
+                                "Show leads color legend",
                                 italic = true
                             )
                         }

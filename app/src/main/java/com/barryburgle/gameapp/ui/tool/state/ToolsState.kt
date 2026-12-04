@@ -45,6 +45,7 @@ data class ToolsState(
     var recordingsFolder: String = SettingDao.DEFAULT_RECORDINGS_FOLDER,
     var recordingsEnabled: Boolean = false,
     var syncLegacyRecordings: Boolean = false,
+    var showLegacyRecordingsWarning: Boolean = false,
     var legacyRecordingsFolder: String = SettingDao.DEFAULT_LEGACY_RECORDINGS_FOLDER,
     override var allSessions: List<AbstractSession> = emptyList(),
     override var allLeads: List<Lead> = emptyList(),

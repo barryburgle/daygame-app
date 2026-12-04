@@ -648,6 +648,14 @@ class ToolViewModel(
                 }
             }
 
+            is ToolEvent.SwitchShowLegacyRecordingsWarning -> {
+                _state.update {
+                    it.copy(
+                        showLegacyRecordingsWarning = _state.value.showLegacyRecordingsWarning.not()
+                    )
+                }
+            }
+
             is ToolEvent.SetRecordingsFolder -> {
                 // change recordings folder and move the existing files to it
                 val previousFolder = state.value.recordingsFolder

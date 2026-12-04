@@ -5,19 +5,26 @@ import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CompareArrows
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +41,7 @@ import com.barryburgle.gameapp.ui.tool.dialog.ConfirmButton
 import com.barryburgle.gameapp.ui.tool.dialog.DismissButton
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.tool.utils.RowTitle
+import com.barryburgle.gameapp.ui.utilities.BasicAnimatedVisibility
 import com.barryburgle.gameapp.ui.utilities.setting.SliderSetting
 import com.barryburgle.gameapp.ui.utilities.setting.SwitchSetting
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
@@ -153,12 +161,32 @@ fun RecordingsCard(
             Spacer(modifier = Modifier.height(8.dp))
             val foundLegacyRecordings =
                 RecordingService.listRecordings(state.legacyRecordingsFolder).size
-            LittleBodyText("Found $foundLegacyRecordings legacy recordings.")
+            LittleBodyText("Found $foundLegacyRecordings legacy recordings in ${state.legacyRecordingsFolder}")
             Spacer(modifier = Modifier.height(8.dp))
-            LittleBodyText(
-                text = "In some cases, your legacy recording might be living in some unaccessible storage for Daygame app. Therefore, when selecting a folder you will not see recordings detected. To sync up your legacy recording with your events, you must then move all your legacy recording in a separate folder such as downloads, recordings, or a new folder you created on your device.",
-                color = MaterialTheme.colorScheme.error
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = { onEvent(ToolEvent.SwitchShowLegacyRecordingsWarning) },
+                    modifier = Modifier.size(24.dp)
+                ) {
+                    Icon(
+                        imageVector = if (state.showLegacyRecordingsWarning) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
+                        contentDescription = "legacy recordings warning",
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.height(50.dp)
+                    )
+                }
+                LittleBodyText(
+                    "⚠ Know more about the legacy recordings folder",
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            BasicAnimatedVisibility(
+                visibilityFlag = state.showLegacyRecordingsWarning,
+            ) {
+                LittleBodyText(
+                    text = "In some cases, your legacy recording might be living in some unaccessible storage for Daygame app. Therefore, when selecting a folder you will not see recordings detected. To sync up your legacy recording with your events, you must then move all your legacy recording in a separate folder such as downloads, recordings, or a new folder you created on your device."
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             LittleBodyText("The app will scan the legacy recordings folder for sets & dates recordings while scrolling the events in the home screen. The complete path of the legacy recordings folder currently is: /storage/emulated/0/${state.legacyRecordingsFolder}")
             Spacer(modifier = Modifier.height(8.dp))
@@ -216,8 +244,8 @@ fun RecordingsCard(
             }
             Spacer(modifier = Modifier.height(8.dp))
             val foundDaygameAppRecordings =
-                RecordingService.listRecordings(state.legacyRecordingsFolder).size
-            LittleBodyText("Found $foundDaygameAppRecordings recordings.")
+                RecordingService.listRecordings(state.recordingsFolder).size
+            LittleBodyText("Found $foundDaygameAppRecordings recordings in ${state.recordingsFolder}")
             Spacer(modifier = Modifier.height(8.dp))
             LittleBodyText("The recordings folder will be created and managed directly under the folder: /storage/emulated/0/${state.recordingsFolder}")
             Spacer(modifier = Modifier.height(8.dp))
