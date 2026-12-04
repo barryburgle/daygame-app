@@ -132,7 +132,7 @@ interface SettingDao {
         const val DEFAULT_IMPORT_FOLDER: String = "Download"
         const val DEFAULT_BACKUP_FOLDER: String = "Backup_Daygame"
         const val DEFAULT_RECORDINGS_FOLDER: String = "dg_recordings"
-        const val DEFAULT_LEGACY_RECORDINGS_FOLDER: String = "Android/data/com.android.soundrecorder/files/"
+        const val DEFAULT_LEGACY_RECORDINGS_FOLDER: String = "Recordings"
 
         // off until the user enables it, which is also when the mic permission is asked for
         const val DEFAULT_RECORDINGS_ENABLED_FLAG: String = "false"
