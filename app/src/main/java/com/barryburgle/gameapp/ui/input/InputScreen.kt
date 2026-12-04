@@ -798,18 +798,31 @@ fun getEventRecordings(
     daygameAppRecordingsFolder: String,
     legacyRecordingFolder: String,
 ): List<String> {
+    val eventDate = sortableGameEvent.eventDate
+    var startHour: String? = null
+    var endHour: String? = null
+    var recordings = emptyList<String>()
     if (AbstractSession::class.java.simpleName.equals(sortableGameEvent.classType)) {
         val abstractSession = sortableGameEvent.event as AbstractSession
-        val sessionDaygameAppRecordings =
+        startHour = abstractSession.startHour
+        endHour = abstractSession.startHour
+        recordings =
             RecordingService.recordingsOf(abstractSession.id, daygameAppRecordings)
                 .map { "/storage/emulated/0/$daygameAppRecordingsFolder/$it" }
-        val sessionLegacyRecordings = RecordingService.findRecordingsInWindow(
-            FormatService.parseDate(abstractSession.date),
-            FormatService.parseTime(abstractSession.startHour),
-            FormatService.parseTime(abstractSession.endHour),
-            legacyRecordingFolder
-        )
-        return sessionDaygameAppRecordings + sessionLegacyRecordings
+    } else if (SingleSet::class.java.simpleName.equals(sortableGameEvent.classType)) {
+        val singleSet = sortableGameEvent.event as SingleSet
+        startHour = singleSet.startHour
+        endHour = singleSet.startHour
+    } else if (Date::class.java.simpleName.equals(sortableGameEvent.classType)) {
+        val date = sortableGameEvent.event as Date
+        startHour = date.startHour
+        endHour = date.startHour
     }
-    return emptyList()
+    val legacyRecordings = RecordingService.findRecordingsInWindow(
+        FormatService.parseDate(eventDate),
+        FormatService.parseTime(startHour!!),
+        FormatService.parseTime(endHour!!),
+        legacyRecordingFolder
+    )
+    return recordings + legacyRecordings
 }
