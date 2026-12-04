@@ -260,8 +260,6 @@ class InputViewModel(
                 SortableGameEvent(
                     it.insertTime,
                     it.date,
-                    it.startHour,
-                    it.sessionTime,
                     it.dayOfWeek,
                     AbstractSession::class.java.simpleName,
                     it
@@ -271,8 +269,6 @@ class InputViewModel(
                 SortableGameEvent(
                     it.insertTime,
                     it.date,
-                    it.startHour,
-                    it.setTime,
                     it.dayOfWeek,
                     SingleSet::class.java.simpleName,
                     it
@@ -282,8 +278,6 @@ class InputViewModel(
                 SortableGameEvent(
                     it.insertTime,
                     it.date!!,
-                    it.startHour,
-                    it.dateTime,
                     it.dayOfWeek,
                     Date::class.java.simpleName,
                     it
@@ -293,8 +287,6 @@ class InputViewModel(
                 SortableGameEvent(
                     it.challenge.insertTime,
                     it.challenge.startDate,
-                    it.challenge.endDate,
-                    0L,
                     0,
                     AchievedChallenge::class.java.simpleName,
                     it
