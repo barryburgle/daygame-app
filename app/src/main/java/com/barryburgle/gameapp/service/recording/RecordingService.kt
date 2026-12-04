@@ -74,8 +74,8 @@ class RecordingService : Service() {
 
         // delete a recording with fileName in folder
         // call from a background dispatcher: it touches the filesystem (viewModelScope.launch(Dispatchers.IO))
-        fun deleteRecording(folder: String, fileName: String) {
-            File(recordingsFolder(folder), fileName).delete()
+        fun deleteRecording(filePath: String) {
+            File(filePath).delete()
             _recordingsVersion.update { it + 1 } // trigger _recordings update InputViewModel
         }
 

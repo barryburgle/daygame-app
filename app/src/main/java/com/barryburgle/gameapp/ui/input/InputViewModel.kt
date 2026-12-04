@@ -1044,12 +1044,11 @@ class InputViewModel(
                     Toast.makeText(context, "Stop the recording first", Toast.LENGTH_SHORT).show()
                 } else {
                     // stop the player before deleting the file
-                    if (RecordingService.state.value.activeFilePath == event.fileName) {
+                    if (RecordingService.state.value.activeFilePath == event.filePath) {
                         stopPlayback()
                     }
-                    val folder = state.value.recordingsFolder
                     viewModelScope.launch(Dispatchers.IO) {
-                        RecordingService.deleteRecording(folder, event.fileName)
+                        RecordingService.deleteRecording(event.filePath)
                     }
                 }
             }
