@@ -30,14 +30,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RotateLeft
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
@@ -64,6 +62,7 @@ import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.service.recording.RecordingService
+import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.input.card.DeleteConfirmationDialog
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
@@ -82,7 +81,7 @@ import kotlin.math.sin
 @Preview
 fun RecordingsView(
     recordingState: RecordingState = RecordingState(),
-    recordingPaths: List<String> = emptyList(),
+    recordings: List<EventRecording> = emptyList(),
     recordingsEnabled: Boolean = false,
     onTapPlaybackPlay: (String) -> Unit = {},
     onTapPlaybackPause: () -> Unit = {},
@@ -111,18 +110,22 @@ fun RecordingsView(
     }
 
     var dropdownExpanded by remember { mutableStateOf(false) }
-    var selectedRecording by remember(recordingPaths) {
-        mutableStateOf(recordingState.activeFilePath.takeIf { it in recordingPaths }
-            ?: recordingPaths.firstOrNull())
+    var selectedRecording by remember(recordings) {
+        mutableStateOf(
+            recordings.find { it.filePath == recordingState.activeFilePath }
+                ?: recordings.firstOrNull()
+        )
     }
 
-    if (selectedRecording !in recordingPaths) {
-        selectedRecording = recordingPaths.firstOrNull()
+    if (selectedRecording !in recordings) {
+        selectedRecording = recordings.firstOrNull()
     }
 
     val currentRecording = selectedRecording
     val isThisPlaying =
-        recordingState.state == RecordingStateEnum.PLAYING && recordingState.activeFilePath == currentRecording
+        recordingState.state == RecordingStateEnum.PLAYING &&
+                currentRecording != null &&
+                recordingState.activeFilePath == currentRecording.filePath
 
     // Local component progress and dragging state
     var localProgress by remember(currentRecording) { mutableFloatStateOf(0f) }
@@ -141,11 +144,11 @@ fun RecordingsView(
     LaunchedEffect(currentRecording) {
         if (currentRecording != null) {
             fileDurationMs = withContext(Dispatchers.IO) {
-                RecordingService.durationOf(currentRecording)
+                RecordingService.durationOf(currentRecording.filePath)
             }
 
             fileDateWritten = withContext(Dispatchers.IO) {
-                getFileDateWritten(currentRecording)
+                getFileDateWritten(currentRecording.filePath)
             }
         } else {
             fileDurationMs = 0
@@ -201,7 +204,8 @@ fun RecordingsView(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         val filename = currentRecording ?: NO_RECORDING_AVAILABLE
-                        RecordingMainInfo(fileDateWrittenText, fileDurationMs)
+                        val isLegacy = currentRecording?.isLegacy ?: false
+                        RecordingMainInfo(fileDateWrittenText, fileDurationMs, isLegacy)
                         if (filename != NO_RECORDING_AVAILABLE) {
                             Spacer(modifier = Modifier.height(5.dp))
                             LittleBodyText(
@@ -216,21 +220,23 @@ fun RecordingsView(
                 Dropdown(
                     expanded = dropdownExpanded,
                     onDismissRequest = { dropdownExpanded = false },
-                    items = recordingPaths,
+                    items = recordings,
                     onItemClick = { recording ->
                         selectedRecording = recording
                         dropdownExpanded = false
                     }) { recording ->
                     var itemDateWritten by remember(recording) { mutableStateOf<LocalDateTime?>(null) }
                     var itemDuration by remember(recording) { mutableIntStateOf(0) }
+                    var itemIsLegacy by remember(recording) { mutableStateOf(recording.isLegacy) }
 
                     LaunchedEffect(recording) {
                         itemDateWritten = withContext(Dispatchers.IO) {
-                            getFileDateWritten(recording)
+                            getFileDateWritten(recording.filePath)
                         }
                         itemDuration = withContext(Dispatchers.IO) {
-                            RecordingService.durationOf(recording)
+                            RecordingService.durationOf(recording.filePath)
                         }
+                        itemIsLegacy = recording.isLegacy
                     }
 
                     Box(
@@ -238,10 +244,12 @@ fun RecordingsView(
                             .fillMaxWidth()
                             .padding(vertical = 8.dp)
                     ) {
+                        val isLegacy = currentRecording?.isLegacy ?: false
                         RecordingMainInfo(
                             fileDateWrittenText = itemDateWritten?.format(FormatService.DATE_TIME_FORMATTER)
                                 ?: "",
                             fileDurationMs = itemDuration,
+                            isLegacy = itemIsLegacy
                         )
                     }
                 }
@@ -258,7 +266,7 @@ fun RecordingsView(
                                 onTapPlaybackPause()
                             } else {
                                 if (localProgress >= 1f) localProgress = 0f
-                                onTapPlaybackPlay(currentRecording)
+                                onTapPlaybackPlay(currentRecording.filePath)
                             }
                         },
                         imageVector = if (isThisPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
@@ -268,8 +276,8 @@ fun RecordingsView(
                     IconShadowButton(
                         onClick = {
                             pendingDeletion = PendingDeletionState(
-                                currentRecording,
-                                getFileDateWritten(currentRecording)
+                                currentRecording.filePath,
+                                getFileDateWritten(currentRecording.filePath)
                             )
                         },
                         imageVector = Icons.Default.Delete,
@@ -364,7 +372,8 @@ private fun getFileDateWritten(
 @Composable
 private fun RecordingMainInfo(
     fileDateWrittenText: String,
-    fileDurationMs: Int
+    fileDurationMs: Int,
+    isLegacy: Boolean
 ) {
     Row(
         modifier = Modifier
@@ -390,6 +399,19 @@ private fun RecordingMainInfo(
                         text = RecordingService.formatDurationMsToMinutesSecs(
                             fileDurationMs
                         ), modifier = Modifier.padding(3.dp)
+                    )
+                }
+            }
+            if (isLegacy) {
+                Column(
+                    modifier = Modifier.background(
+                        MaterialTheme.colorScheme.onPrimary.copy(
+                            alpha = 0.2f
+                        ), RoundedCornerShape(10.dp)
+                    )
+                ) {
+                    LittleBodyText(
+                        text = "Legacy", modifier = Modifier.padding(3.dp)
                     )
                 }
             }

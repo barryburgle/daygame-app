@@ -17,6 +17,7 @@ import com.barryburgle.gameapp.model.date.Date
 import com.barryburgle.gameapp.model.enums.DateSortType
 import com.barryburgle.gameapp.model.enums.DateTypeEnum
 import com.barryburgle.gameapp.model.recording.RecordingState
+import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.utilities.RecordingsView
 import com.barryburgle.gameapp.ui.utilities.animation.AnimatedStaggeredItem
 import com.barryburgle.gameapp.ui.utilities.button.TweetLinkButton
@@ -30,7 +31,7 @@ fun DateBody(
     perfFontSize: TextUnit,
     onEvent: (GameEvent) -> Unit,
     recordingState: RecordingState = RecordingState(),
-    recordings: List<String> = emptyList(),
+    recordings: List<EventRecording> = emptyList(),
     recordingsEnabled: Boolean = false
 ) {
     Row(
@@ -125,7 +126,7 @@ fun DateBody(
         AnimatedStaggeredItem(index = 8) {
             RecordingsView(
                 recordingState = recordingState,
-                recordingPaths = recordings,
+                recordings = recordings,
                 recordingsEnabled = recordingsEnabled,
                 onTapPlaybackPlay = { onEvent(GameEvent.TapPlaybackPlay(it)) },
                 onTapPlaybackPause = { onEvent(GameEvent.TapPlaybackPause) },

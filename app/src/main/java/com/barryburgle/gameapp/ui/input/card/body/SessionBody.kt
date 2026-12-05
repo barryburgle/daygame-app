@@ -17,6 +17,7 @@ import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.service.FormatService
+import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.utilities.RecordingsView
 import com.barryburgle.gameapp.ui.utilities.animation.AnimatedStaggeredItem
 import com.barryburgle.gameapp.ui.utilities.quantifier.DescribedQuantifier
@@ -32,7 +33,7 @@ fun SessionBody(
     perfFontSize: TextUnit,
     onEvent: (GameEvent) -> Unit,
     recordingState: RecordingState = RecordingState(),
-    recordings: List<String> = emptyList(),
+    recordings: List<EventRecording> = emptyList(),
     recordingsEnabled: Boolean = false
 ) {
     Row(
@@ -127,7 +128,7 @@ fun SessionBody(
         AnimatedStaggeredItem(index = 8) {
             RecordingsView(
                 recordingState = recordingState,
-                recordingPaths = recordings,
+                recordings = recordings,
                 recordingsEnabled = recordingsEnabled,
                 onTapPlaybackPlay = { onEvent(GameEvent.TapPlaybackPlay(it)) },
                 onTapPlaybackPause = { onEvent(GameEvent.TapPlaybackPause) },

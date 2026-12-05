@@ -82,6 +82,7 @@ import com.barryburgle.gameapp.service.EntityService.Companion.getTime
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.service.bitmap.BitmapService
 import com.barryburgle.gameapp.service.notification.PersistentNotificationService
+import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.input.card.body.ChallengeBody
 import com.barryburgle.gameapp.ui.input.card.body.DateBody
 import com.barryburgle.gameapp.ui.input.card.body.LiveSessionBody
@@ -119,8 +120,7 @@ fun EventCard(
     followCount: Boolean = true,
     liveSessionShareEnabled: Boolean = false,
     recordingState: RecordingState = RecordingState(),
-    recordings: List<String> = emptyList(),
-    recordingsFolder: String = "",
+    recordings: List<EventRecording> = emptyList(),
     recordingsEnabled: Boolean = false,
     pullOClockReminderInterval: Int = 7,
     allSessions: List<AbstractSession> = emptyList(),
@@ -752,7 +752,6 @@ fun EventCard(
                                     copyReportOnClipboard,
                                     recordingState,
                                     recordings,
-                                    recordingsFolder,
                                     recordingsEnabled,
                                     pinPoints,
                                     leads,

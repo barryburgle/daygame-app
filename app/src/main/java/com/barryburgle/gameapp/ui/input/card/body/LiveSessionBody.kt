@@ -17,7 +17,7 @@ import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.service.AbstractSessionService
 import com.barryburgle.gameapp.service.FormatService
-import com.barryburgle.gameapp.service.recording.RecordingService
+import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.input.dialog.LiveSessionInputButtons
 import com.barryburgle.gameapp.ui.utilities.RecordingsView
 import com.barryburgle.gameapp.ui.utilities.quantifier.DescribedQuantifier
@@ -34,8 +34,7 @@ fun LiveSessionBody(
     liveSessionShareEnabled: Boolean,
     copyReportOnClipboard: Boolean,
     recordingState: RecordingState = RecordingState(),
-    recordings: List<String> = emptyList(),
-    recordingsFolder: String = "",
+    recordings: List<EventRecording> = emptyList(),
     recordingsEnabled: Boolean = false,
     pinPoints: List<PinPoint>,
     leads: List<Lead>,
@@ -137,7 +136,7 @@ fun LiveSessionBody(
     Spacer(modifier = Modifier.height(12.dp))
     RecordingsView(
         recordingState = recordingState,
-        recordingPaths = recordings,
+        recordings = recordings,
         recordingsEnabled = recordingsEnabled,
         onTapPlaybackPlay = { onEvent(GameEvent.TapPlaybackPlay(it)) },
         onTapPlaybackPause = { onEvent(GameEvent.TapPlaybackPause) },

@@ -792,23 +792,33 @@ fun liveSessionPulsingColor(
     return animatedColor
 }
 
+data class EventRecording(
+    val filePath: String,
+    val isLegacy: Boolean
+)
+
 fun getEventRecordings(
     sortableGameEvent: SortableGameEvent,
     daygameAppRecordings: List<String>,
     daygameAppRecordingsFolder: String,
     legacyRecordingFolder: String,
-): List<String> {
+): List<EventRecording> {
     val eventDate = sortableGameEvent.eventDate
     var startHour: String? = null
     var endHour: String? = null
-    var recordings = emptyList<String>()
+    var recordings = emptyList<EventRecording>()
     if (AbstractSession::class.java.simpleName.equals(sortableGameEvent.classType)) {
         val abstractSession = sortableGameEvent.event as AbstractSession
         startHour = abstractSession.startHour
         endHour = abstractSession.startHour
         recordings =
             RecordingService.recordingsOf(abstractSession.id, daygameAppRecordings)
-                .map { "/storage/emulated/0/$daygameAppRecordingsFolder/$it" }
+                .map {
+                    EventRecording(
+                        "/storage/emulated/0/$daygameAppRecordingsFolder/$it",
+                        false
+                    )
+                }
     } else if (SingleSet::class.java.simpleName.equals(sortableGameEvent.classType)) {
         val singleSet = sortableGameEvent.event as SingleSet
         startHour = singleSet.startHour

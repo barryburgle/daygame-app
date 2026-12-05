@@ -16,6 +16,7 @@ import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.model.enums.SetSortType
 import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.set.SingleSet
+import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.utilities.RecordingsView
 import com.barryburgle.gameapp.ui.utilities.animation.AnimatedStaggeredItem
 import com.barryburgle.gameapp.ui.utilities.button.TweetLinkButton
@@ -29,7 +30,7 @@ fun SetBody(
     perfFontSize: TextUnit,
     onEvent: (GameEvent) -> Unit,
     recordingState: RecordingState = RecordingState(),
-    recordings: List<String> = emptyList(),
+    recordings: List<EventRecording> = emptyList(),
     recordingsEnabled: Boolean = false
 ) {
     Row(
@@ -99,7 +100,7 @@ fun SetBody(
         AnimatedStaggeredItem(index = 8) {
             RecordingsView(
                 recordingState = recordingState,
-                recordingPaths = recordings,
+                recordings = recordings,
                 recordingsEnabled = recordingsEnabled,
                 onTapPlaybackPlay = { onEvent(GameEvent.TapPlaybackPlay(it)) },
                 onTapPlaybackPause = { onEvent(GameEvent.TapPlaybackPause) },
