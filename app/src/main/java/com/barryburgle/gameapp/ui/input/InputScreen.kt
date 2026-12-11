@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -121,11 +122,15 @@ fun InputScreen(
     onEvent: (GameEvent) -> Unit,
     spaceFromLeft: Dp,
     spaceFromTop: Dp,
-    spaceFromBottom: Dp
+    spaceFromBottom: Dp,
+    bottomBarHeight: Dp
 ) {
     val clipboardManager: ClipboardManager = LocalClipboardManager.current
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val fabBarGap = 16.dp
+    val fabEndMargin = 16.dp
+    val fabPaintedSize = 48.dp * 1.3f
     var isRotated by remember { mutableStateOf(false) }
     var isExpanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -146,20 +151,200 @@ fun InputScreen(
         animationSpec = tween(durationMillis = 650),
         label = "rotationAngle"
     )
-    Scaffold(topBar = {
-        Row(
-            modifier = Modifier
-                .blur(blurBackground)
-                .wrapContentHeight()
-                .onGloballyPositioned { coordinates ->
-                    topBarHeightPx = coordinates.size.height
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(topBar = {
+            Row(
+                modifier = Modifier
+                    .blur(blurBackground)
+                    .wrapContentHeight()
+                    .onGloballyPositioned { coordinates ->
+                        topBarHeightPx = coordinates.size.height
+                    }
+            ) {
+                gameTopBar(
+                    state, onEvent, spaceFromLeft
+                )
+            }
+        }) { padding ->
+            if (state.isAddingSession) {
+                SessionDialog(state = state, onEvent = onEvent, "Add a session")
+            }
+            if (state.isUpdatingSession) {
+                SessionDialog(state = state, onEvent = onEvent, "Edit a session")
+            }
+            if (state.isAddingLead) {
+                InputLeadDialog(state = state, onEvent = onEvent, "Add a lead")
+            }
+            if (state.isUpdatingLead) {
+                InputLeadDialog(state = state, onEvent = onEvent, "Update the lead")
+            }
+            if (state.isAddingDate) {
+                DateDialog(state = state, onEvent = onEvent, "Add a date")
+            }
+            if (state.isUpdatingDate) {
+                DateDialog(state = state, onEvent = onEvent, "Edit a date")
+            }
+            if (state.isAddingSet) {
+                SetDialog(state = state, onEvent = onEvent, "Add a set")
+            }
+            if (state.isUpdatingSet) {
+                SetDialog(state = state, onEvent = onEvent, "Edit a set")
+            }
+            if (state.isAddingChallenge) {
+                ChallengeDialog(state = state, onEvent = onEvent, "Add a challenge")
+            }
+            if (state.isUpdatingChallenge) {
+                ChallengeDialog(state = state, onEvent = onEvent, "Edit a challenge")
+            }
+            if (state.showDateMetronomeDialog) {
+                DateMetronomeDialog(
+                    allDateModels = state.allDateModels,
+                    allDatePhases = state.allDatePhases,
+                    copyDateModelToShareToClipboard = state.copyReportOnClipboard,
+                    onEvent = onEvent
+                )
+            }
+            if (state.showDateModelDialog) {
+                DateModelEditDialog(
+                    onEvent = onEvent,
+                    dateModel = state.editDateModel,
+                    datePhases = state.allDatePhases
+                )
+            }
+            if (state.showDatePhaseDialog && state.dateModelIdToAddDatePhase != 0L) {
+                DatePhaseEditDialog(
+                    dialogTitle = if (state.editDatePhase != null) "Edit" else "Add",
+                    onEvent = onEvent,
+                    datePhase = state.editDatePhase,
+                    dateModelId = state.dateModelIdToAddDatePhase
+                )
+            }
+            LaunchedEffect(key1 = state.justSaved, key2 = state.backupActive) {
+                if (state.justSaved && state.backupActive) {
+                    DataExchangeService.backup(state)
+                    onEvent(GameEvent.SwitchJustSaved)
                 }
-        ) {
-            gameTopBar(
-                state, onEvent, spaceFromLeft
-            )
+            }
+            InsertInvite(state, blurBackground)
+            Box(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .blur(blurBackground),
+                    verticalArrangement = Arrangement.spacedBy(spaceFromLeft),
+                    contentPadding = PaddingValues(
+                        top = topBarHeightDp + spaceFromLeft,
+                        bottom = padding.calculateBottomPadding() + 5.dp
+                    )
+                ) {
+                    var showingLiveSessionCard = false
+                    if (!state.allEvents.isEmpty()) {
+                        val sessionList =
+                            state.allEvents.filter { it.classType == AbstractSession::class.java.simpleName }
+                        if (!sessionList.isEmpty()) {
+                            val lastSession = sessionList.first().event as AbstractSession
+                            if (lastSession.startHour == lastSession.endHour) {
+                                showingLiveSessionCard = true
+                                item {
+                                    Row(modifier = Modifier.fillMaxWidth()) {
+                                        Spacer(modifier = Modifier.width(spaceFromLeft))
+                                        EventCard(
+                                            sessionList.first(),
+                                            getLeads(state, sessionList.first()),
+                                            getPinPoints(state, sessionList.first()),
+                                            onEvent,
+                                            Modifier
+                                                .width(LocalConfiguration.current.screenWidthDp.dp - spaceFromLeft * 2)
+                                                .shadow(
+                                                    elevation = 5.dp, shape = MaterialTheme.shapes.large
+                                                ),
+                                            state.simplePlusOneReport,
+                                            state.neverShareLeadInfo,
+                                            state.copyReportOnClipboard,
+                                            true,
+                                            state.followCount,
+                                            state.liveSessionShareEnabled,
+                                            state.recordingState,
+                                            getEventRecordings(
+                                                sessionList.first(),
+                                                state.recordings,
+                                                state.recordingsFolder
+                                            ),
+                                            state.recordingsEnabled,
+                                            state.legacyRecordingsFolder,
+                                            state.syncLegacyRecordings,
+                                            state.pullOClockReminderInterval,
+                                            allSessions = state.allSessions,
+                                            allSets = state.allSets,
+                                            allDates = state.allDates,
+                                            allPings = state.allPings,
+                                            allSentPings = state.allSentPings,
+                                            allPinPoints = state.allPinPoints
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (state.showCurrentWeekSummary || state.showCurrentMonthSummary || state.showCurrentChallengeSummary) {
+                        item {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Spacer(modifier = Modifier.width(spaceFromLeft))
+                                SummaryCard(
+                                    state,
+                                    Modifier
+                                        .width(LocalConfiguration.current.screenWidthDp.dp - spaceFromLeft * 2)
+                                        .shadow(
+                                            elevation = 5.dp, shape = MaterialTheme.shapes.large
+                                        )
+                                )
+                            }
+                        }
+                    }
+                    itemsIndexed(state.allEvents) { index, sortableGameEvent ->
+                        if (!(index == 0 && showingLiveSessionCard)) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                Spacer(modifier = Modifier.width(spaceFromLeft))
+                                EventCard(
+                                    sortableGameEvent,
+                                    getLeads(state, sortableGameEvent),
+                                    getPinPoints(state, sortableGameEvent),
+                                    onEvent,
+                                    Modifier
+                                        .width(LocalConfiguration.current.screenWidthDp.dp - spaceFromLeft * 2)
+                                        .shadow(
+                                            elevation = 5.dp, shape = MaterialTheme.shapes.large
+                                        ),
+                                    state.simplePlusOneReport,
+                                    state.neverShareLeadInfo,
+                                    state.copyReportOnClipboard,
+                                    recordingState = state.recordingState,
+                                    recordings = getEventRecordings(
+                                        sortableGameEvent,
+                                        state.recordings,
+                                        state.recordingsFolder
+                                    ),
+                                    recordingsEnabled = state.recordingsEnabled,
+                                    legacyRecordingFolder = state.legacyRecordingsFolder,
+                                    syncLegacyRecordings = state.syncLegacyRecordings,
+                                    allSessions = state.allSessions,
+                                    allSets = state.allSets,
+                                    allDates = state.allDates,
+                                    allPings = state.allPings,
+                                    allSentPings = state.allSentPings,
+                                    allPinPoints = state.allPinPoints
+                                )
+                            }
+                        }
+                    }
+                    item { Row(modifier = Modifier.height(spaceFromTop + spaceFromBottom * 2 + spaceFromLeft * 3)) {} }
+                }
+                EventFastScroller(
+                    events = state.allEvents, listState = listState, coroutineScope = coroutineScope
+                )
+            }
         }
-    }, floatingActionButton = {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
             if (isExpanded) {
                 Box(
@@ -176,9 +361,10 @@ fun InputScreen(
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .offset(x = -20.dp)
-                    .padding(bottom = 55.dp)
+                modifier = Modifier.padding(
+                    end = fabEndMargin,
+                    bottom = bottomBarHeight + fabBarGap
+                )
             ) {
                 Column(
                     modifier = Modifier
@@ -350,201 +536,27 @@ fun InputScreen(
                         }
                     }
                 }
-                IconShadowButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        isRotated = !isRotated
-                        isExpanded = !isExpanded
-                    },
-                    boxModifier = Modifier
-                        .scale(1.3f)
-                        .shadow(elevation = 10.dp, shape = CircleShape)
-                        .clip(CircleShape)
-                        .rotate(rotationAngle),
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Add an event",
-                    glowing = true
-                )
-            }
-        }
-    }) { padding ->
-        if (state.isAddingSession) {
-            SessionDialog(state = state, onEvent = onEvent, "Add a session")
-        }
-        if (state.isUpdatingSession) {
-            SessionDialog(state = state, onEvent = onEvent, "Edit a session")
-        }
-        if (state.isAddingLead) {
-            InputLeadDialog(state = state, onEvent = onEvent, "Add a lead")
-        }
-        if (state.isUpdatingLead) {
-            InputLeadDialog(state = state, onEvent = onEvent, "Update the lead")
-        }
-        if (state.isAddingDate) {
-            DateDialog(state = state, onEvent = onEvent, "Add a date")
-        }
-        if (state.isUpdatingDate) {
-            DateDialog(state = state, onEvent = onEvent, "Edit a date")
-        }
-        if (state.isAddingSet) {
-            SetDialog(state = state, onEvent = onEvent, "Add a set")
-        }
-        if (state.isUpdatingSet) {
-            SetDialog(state = state, onEvent = onEvent, "Edit a set")
-        }
-        if (state.isAddingChallenge) {
-            ChallengeDialog(state = state, onEvent = onEvent, "Add a challenge")
-        }
-        if (state.isUpdatingChallenge) {
-            ChallengeDialog(state = state, onEvent = onEvent, "Edit a challenge")
-        }
-        if (state.showDateMetronomeDialog) {
-            DateMetronomeDialog(
-                allDateModels = state.allDateModels,
-                allDatePhases = state.allDatePhases,
-                copyDateModelToShareToClipboard = state.copyReportOnClipboard,
-                onEvent = onEvent
-            )
-        }
-        if (state.showDateModelDialog) {
-            DateModelEditDialog(
-                onEvent = onEvent,
-                dateModel = state.editDateModel,
-                datePhases = state.allDatePhases
-            )
-        }
-        if (state.showDatePhaseDialog && state.dateModelIdToAddDatePhase != 0L) {
-            DatePhaseEditDialog(
-                dialogTitle = if (state.editDatePhase != null) "Edit" else "Add",
-                onEvent = onEvent,
-                datePhase = state.editDatePhase,
-                dateModelId = state.dateModelIdToAddDatePhase
-            )
-        }
-        LaunchedEffect(key1 = state.justSaved, key2 = state.backupActive) {
-            if (state.justSaved && state.backupActive) {
-                DataExchangeService.backup(state)
-                onEvent(GameEvent.SwitchJustSaved)
-            }
-        }
-        InsertInvite(state, blurBackground)
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .blur(blurBackground),
-                verticalArrangement = Arrangement.spacedBy(spaceFromLeft),
-                contentPadding = PaddingValues(
-                    top = topBarHeightDp + spaceFromLeft,
-                    bottom = padding.calculateBottomPadding() + 5.dp
-                )
-            ) {
-                var showingLiveSessionCard = false
-                if (!state.allEvents.isEmpty()) {
-                    val sessionList =
-                        state.allEvents.filter { it.classType == AbstractSession::class.java.simpleName }
-                    if (!sessionList.isEmpty()) {
-                        val lastSession = sessionList.first().event as AbstractSession
-                        if (lastSession.startHour == lastSession.endHour) {
-                            showingLiveSessionCard = true
-                            item {
-                                Row(modifier = Modifier.fillMaxWidth()) {
-                                    Spacer(modifier = Modifier.width(spaceFromLeft))
-                                    EventCard(
-                                        sessionList.first(),
-                                        getLeads(state, sessionList.first()),
-                                        getPinPoints(state, sessionList.first()),
-                                        onEvent,
-                                        Modifier
-                                            .width(LocalConfiguration.current.screenWidthDp.dp - spaceFromLeft * 2)
-                                            .shadow(
-                                                elevation = 5.dp, shape = MaterialTheme.shapes.large
-                                            ),
-                                        state.simplePlusOneReport,
-                                        state.neverShareLeadInfo,
-                                        state.copyReportOnClipboard,
-                                        true,
-                                        state.followCount,
-                                        state.liveSessionShareEnabled,
-                                        state.recordingState,
-                                        getEventRecordings(
-                                            sessionList.first(),
-                                            state.recordings,
-                                            state.recordingsFolder,
-                                            state.legacyRecordingsFolder
-                                        ),
-                                        state.recordingsFolder,
-                                        state.recordingsEnabled,
-                                        state.pullOClockReminderInterval,
-                                        allSessions = state.allSessions,
-                                        allSets = state.allSets,
-                                        allDates = state.allDates,
-                                        allPings = state.allPings,
-                                        allSentPings = state.allSentPings,
-                                        allPinPoints = state.allPinPoints
-                                    )
-                                }
-                            }
-                        }
-                    }
+                Box(
+                    modifier = Modifier.size(fabPaintedSize),
+                    contentAlignment = Alignment.Center
+                ) {
+                    IconShadowButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            isRotated = !isRotated
+                            isExpanded = !isExpanded
+                        },
+                        boxModifier = Modifier
+                            .scale(1.3f)
+                            .shadow(elevation = 10.dp, shape = CircleShape)
+                            .clip(CircleShape)
+                            .rotate(rotationAngle),
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add an event",
+                        glowing = true
+                    )
                 }
-                if (state.showCurrentWeekSummary || state.showCurrentMonthSummary || state.showCurrentChallengeSummary) {
-                    item {
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            Spacer(modifier = Modifier.width(spaceFromLeft))
-                            SummaryCard(
-                                state,
-                                Modifier
-                                    .width(LocalConfiguration.current.screenWidthDp.dp - spaceFromLeft * 2)
-                                    .shadow(
-                                        elevation = 5.dp, shape = MaterialTheme.shapes.large
-                                    )
-                            )
-                        }
-                    }
-                }
-                itemsIndexed(state.allEvents) { index, sortableGameEvent ->
-                    if (!(index == 0 && showingLiveSessionCard)) {
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            Spacer(modifier = Modifier.width(spaceFromLeft))
-                            EventCard(
-                                sortableGameEvent,
-                                getLeads(state, sortableGameEvent),
-                                getPinPoints(state, sortableGameEvent),
-                                onEvent,
-                                Modifier
-                                    .width(LocalConfiguration.current.screenWidthDp.dp - spaceFromLeft * 2)
-                                    .shadow(
-                                        elevation = 5.dp, shape = MaterialTheme.shapes.large
-                                    ),
-                                state.simplePlusOneReport,
-                                state.neverShareLeadInfo,
-                                state.copyReportOnClipboard,
-                                recordingState = state.recordingState,
-                                recordings = getEventRecordings(
-                                    sortableGameEvent,
-                                    state.recordings,
-                                    state.recordingsFolder,
-                                    state.legacyRecordingsFolder
-                                ),
-                                recordingsFolder = state.recordingsFolder,
-                                recordingsEnabled = state.recordingsEnabled,
-                                allSessions = state.allSessions,
-                                allSets = state.allSets,
-                                allDates = state.allDates,
-                                allPings = state.allPings,
-                                allSentPings = state.allSentPings,
-                                allPinPoints = state.allPinPoints
-                            )
-                        }
-                    }
-                }
-                item { Row(modifier = Modifier.height(spaceFromTop + spaceFromBottom * 2 + spaceFromLeft * 3)) {} }
             }
-            EventFastScroller(
-                events = state.allEvents, listState = listState, coroutineScope = coroutineScope
-            )
         }
     }
 }

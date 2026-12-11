@@ -6,7 +6,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -44,6 +49,8 @@ import com.barryburgle.gameapp.ui.stats.state.StatsState
 import com.barryburgle.gameapp.ui.tool.ToolsScreen
 import com.barryburgle.gameapp.ui.tool.isNewerVersion
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
+
+private val NavigationBarContentHeight = 70.dp
 
 @SuppressLint("ComposableDestinationInComposeScope")
 @Composable
@@ -98,49 +105,60 @@ fun Navigation(
 
     Scaffold(
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.height(70.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.primary)
+                    .navigationBarsPadding()
             ) {
-                items.forEach { item ->
-                    val isSelected =
-                        currentDestination?.hierarchy?.any { it.route == item.destinationScreen } == true
-                    val selectedColor =
-                        if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
-                    NavigationBarItem(selected = isSelected, onClick = {
-                        if (!isSelected) {
-                            navController.navigate(item.destinationScreen) {
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    }, icon = {
-                        BadgedBox(
-                            badge = {
-                                if (item.badgeCount != null) {
-                                    Badge {
-                                        Text(
-                                            text = item.badgeCount.toString()
-                                        )
-                                    }
-                                } else if (item.hasNews) {
-                                    Badge()
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    tonalElevation = 0.dp,
+                    windowInsets = WindowInsets(0, 0, 0, 0),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(NavigationBarContentHeight)
+                ) {
+                    items.forEach { item ->
+                        val isSelected =
+                            currentDestination?.hierarchy?.any { it.route == item.destinationScreen } == true
+                        val selectedColor =
+                            if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
+                        NavigationBarItem(selected = isSelected, onClick = {
+                            if (!isSelected) {
+                                navController.navigate(item.destinationScreen) {
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                            }) {
-                            Icon(
-                                painter = item.icon,
-                                contentDescription = item.hashCode().toString(),
-                                tint = selectedColor,
-                                modifier = item.modifier
-                            )
-                        }
-                    })
+                            }
+                        }, icon = {
+                            BadgedBox(
+                                badge = {
+                                    if (item.badgeCount != null) {
+                                        Badge {
+                                            Text(
+                                                text = item.badgeCount.toString()
+                                            )
+                                        }
+                                    } else if (item.hasNews) {
+                                        Badge()
+                                    }
+                                }) {
+                                Icon(
+                                    painter = item.icon,
+                                    contentDescription = item.hashCode().toString(),
+                                    tint = selectedColor,
+                                    modifier = item.modifier
+                                )
+                            }
+                        })
+                    }
                 }
             }
         }) { padding ->
         val spaceFromLeft = 16.dp
         val spaceFromTop = 20.dp
-        val spaceFromBottom = 60.dp
+        val spaceFromBottom = 80.dp
         NavHost(navController = navController, startDestination = Screen.InputScreen.route) {
             composable(route = Screen.InputScreen.route, enterTransition = {
                 screenEnterTransition()
@@ -152,7 +170,8 @@ fun Navigation(
                     onEvent = inputOnEvent,
                     spaceFromLeft = spaceFromLeft,
                     spaceFromTop = spaceFromTop,
-                    spaceFromBottom = spaceFromBottom
+                    spaceFromBottom = spaceFromBottom,
+                    bottomBarHeight = padding.calculateBottomPadding()
                 )
             }
             composable(route = Screen.OutputScreen.route, enterTransition = {
