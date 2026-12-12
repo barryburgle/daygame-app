@@ -36,6 +36,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,9 +83,11 @@ import com.barryburgle.gameapp.service.EntityService.Companion.getTime
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.service.bitmap.BitmapService
 import com.barryburgle.gameapp.service.notification.PersistentNotificationService
+import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.input.card.body.ChallengeBody
 import com.barryburgle.gameapp.ui.input.card.body.DateBody
+import com.barryburgle.gameapp.ui.input.card.body.LegacyRecordingSearchStatus
 import com.barryburgle.gameapp.ui.input.card.body.LiveSessionBody
 import com.barryburgle.gameapp.ui.input.card.body.SessionBody
 import com.barryburgle.gameapp.ui.input.card.body.SetBody
@@ -101,7 +104,9 @@ import com.barryburgle.gameapp.ui.utilities.dialog.TrackDialogOverlay
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.body.MediumBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
@@ -122,6 +127,8 @@ fun EventCard(
     recordingState: RecordingState = RecordingState(),
     recordings: List<EventRecording> = emptyList(),
     recordingsEnabled: Boolean = false,
+    legacyRecordingFolder: String = "",
+    syncLegacyRecordings: Boolean = false,
     pullOClockReminderInterval: Int = 7,
     allSessions: List<AbstractSession> = emptyList(),
     allSets: List<SingleSet> = emptyList(),
@@ -147,6 +154,77 @@ fun EventCard(
 
     val cardShape = MaterialTheme.shapes.large
     val isRecording = recordingState.state.isRecording()
+
+    val legacyEventId = when (val event = sortableGameEvent.event) {
+        is AbstractSession -> event.id
+        is SingleSet -> event.id
+        is Date -> event.id
+        else -> null
+    }
+    val legacyCacheKey = RecordingService.legacyEventKey(
+        sortableGameEvent.classType,
+        legacyEventId
+    )
+    val legacyStartHour = when (val event = sortableGameEvent.event) {
+        is AbstractSession -> event.startHour
+        is SingleSet -> event.startHour
+        is Date -> event.startHour
+        else -> null
+    }
+    var legacySearchStatus by remember(
+        legacyCacheKey,
+        legacyStartHour,
+        legacyRecordingFolder,
+        syncLegacyRecordings
+    ) {
+        mutableStateOf(
+            if (syncLegacyRecordings && legacyStartHour != null) {
+                LegacyRecordingSearchStatus.SEARCHING
+            } else {
+                LegacyRecordingSearchStatus.DISABLED
+            }
+        )
+    }
+    var legacyRecordings by remember(
+        legacyCacheKey,
+        legacyStartHour,
+        legacyRecordingFolder,
+        syncLegacyRecordings
+    ) {
+        mutableStateOf(emptyList<EventRecording>())
+    }
+
+    LaunchedEffect(
+        legacyCacheKey,
+        legacyStartHour,
+        legacyRecordingFolder,
+        syncLegacyRecordings
+    ) {
+        if (!syncLegacyRecordings || legacyCacheKey == null || legacyStartHour == null) {
+            legacySearchStatus = LegacyRecordingSearchStatus.DISABLED
+            legacyRecordings = emptyList()
+            return@LaunchedEffect
+        }
+
+        legacySearchStatus = LegacyRecordingSearchStatus.SEARCHING
+        legacyRecordings = emptyList()
+        val foundPaths = withContext(Dispatchers.IO) {
+            RecordingService.findLegacyRecordingsForEvent(
+                context = localContext,
+                folder = legacyRecordingFolder,
+                eventKey = legacyCacheKey,
+                startHour = legacyStartHour
+            )
+        }
+        legacyRecordings = foundPaths.map { EventRecording(it, true) }
+        legacySearchStatus = if (foundPaths.isEmpty()) {
+            LegacyRecordingSearchStatus.NOT_FOUND
+        } else {
+            LegacyRecordingSearchStatus.FOUND
+        }
+    }
+    // The legacy folder can be the same as the app recordings folder, so keep one entry per path.
+    val allRecordings = (recordings + legacyRecordings).distinctBy { it.filePath }
 
     val infiniteTransition = rememberInfiniteTransition(label = "recordingHalo")
     val haloAlpha by infiniteTransition.animateFloat(
@@ -751,8 +829,9 @@ fun EventCard(
                                     liveSessionShareEnabled,
                                     copyReportOnClipboard,
                                     recordingState,
-                                    recordings,
+                                    allRecordings,
                                     recordingsEnabled,
+                                    legacySearchStatus,
                                     pinPoints,
                                     leads,
                                     pullOClockReminderInterval
@@ -770,8 +849,9 @@ fun EventCard(
                                     15.sp,
                                     onEvent,
                                     recordingState,
-                                    recordings,
-                                    recordingsEnabled
+                                    allRecordings,
+                                    recordingsEnabled,
+                                    legacySearchStatus
                                 )
                             }
                             if (SingleSet::class.java.simpleName.equals(sortableGameEvent.classType)) {
@@ -779,8 +859,9 @@ fun EventCard(
                                     sortableGameEvent.event as SingleSet, 10.sp, 15.sp,
                                     onEvent,
                                     recordingState,
-                                    recordings,
-                                    recordingsEnabled
+                                    allRecordings,
+                                    recordingsEnabled,
+                                    legacySearchStatus
                                 )
                             }
                             if (Date::class.java.simpleName.equals(sortableGameEvent.classType)) {
@@ -788,8 +869,9 @@ fun EventCard(
                                     sortableGameEvent.event as Date, 10.sp, 15.sp,
                                     onEvent,
                                     recordingState,
-                                    recordings,
-                                    recordingsEnabled
+                                    allRecordings,
+                                    recordingsEnabled,
+                                    legacySearchStatus
                                 )
                             }
                             if (AchievedChallenge::class.java.simpleName.equals(sortableGameEvent.classType)) {

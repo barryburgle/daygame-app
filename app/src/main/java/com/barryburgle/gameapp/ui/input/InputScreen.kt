@@ -112,6 +112,7 @@ import com.barryburgle.gameapp.ui.utilities.dialog.DialogOverlayState
 import com.barryburgle.gameapp.ui.utilities.dialog.passInitialValue
 import com.barryburgle.gameapp.ui.utilities.selection.MultiChoiceButton
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -813,38 +814,19 @@ fun getEventRecordings(
     sortableGameEvent: SortableGameEvent,
     daygameAppRecordings: List<String>,
     daygameAppRecordingsFolder: String,
-    legacyRecordingFolder: String,
 ): List<EventRecording> {
-    val eventDate = sortableGameEvent.eventDate
-    var startHour: String? = null
-    var endHour: String? = null
-    var recordings = emptyList<EventRecording>()
     if (AbstractSession::class.java.simpleName.equals(sortableGameEvent.classType)) {
         val abstractSession = sortableGameEvent.event as AbstractSession
-        startHour = abstractSession.startHour
-        endHour = abstractSession.startHour
-        recordings =
-            RecordingService.recordingsOf(abstractSession.id, daygameAppRecordings)
-                .map {
-                    EventRecording(
-                        "/storage/emulated/0/$daygameAppRecordingsFolder/$it",
-                        false
-                    )
-                }
-    } else if (SingleSet::class.java.simpleName.equals(sortableGameEvent.classType)) {
-        val singleSet = sortableGameEvent.event as SingleSet
-        startHour = singleSet.startHour
-        endHour = singleSet.startHour
-    } else if (Date::class.java.simpleName.equals(sortableGameEvent.classType)) {
-        val date = sortableGameEvent.event as Date
-        startHour = date.startHour
-        endHour = date.startHour
+        return RecordingService.recordingsOf(abstractSession.id, daygameAppRecordings)
+            .map {
+                EventRecording(
+                    File(
+                        RecordingService.recordingsFolder(daygameAppRecordingsFolder),
+                        it
+                    ).absolutePath,
+                    false
+                )
+            }
     }
-    val legacyRecordings = RecordingService.findRecordingsInWindow(
-        FormatService.parseDate(eventDate),
-        FormatService.parseTime(startHour!!),
-        FormatService.parseTime(endHour!!),
-        legacyRecordingFolder
-    )
-    return recordings + legacyRecordings
+    return emptyList()
 }
