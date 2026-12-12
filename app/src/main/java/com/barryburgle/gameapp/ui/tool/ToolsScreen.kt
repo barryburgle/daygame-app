@@ -4,6 +4,7 @@ import android.content.pm.PackageInfo
 import android.net.Uri
 import android.os.storage.StorageManager
 import android.provider.DocumentsContract
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -43,9 +45,13 @@ import com.barryburgle.gameapp.service.csv.SentPingCsvService
 import com.barryburgle.gameapp.service.csv.SessionCsvService
 import com.barryburgle.gameapp.service.csv.SetCsvService
 import com.barryburgle.gameapp.service.csv.SettingCsvService
+import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.ui.tool.dialog.DeleteDialog
+import com.barryburgle.gameapp.ui.tool.dialog.LegacyRecordingsCacheDialog
+import com.barryburgle.gameapp.ui.tool.dialog.LegacyRecordingsCacheProgress
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.utilities.BlurStatusBar
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +77,10 @@ fun ToolsScreen(
     val dateModelCsvService = DateModelCsvService()
     val settingCsvService = SettingCsvService()
     val csvFindService = CSVFindService()
+    val coroutineScope = rememberCoroutineScope()
+    var legacyCacheProgress by remember {
+        mutableStateOf<LegacyRecordingsCacheProgress?>(null)
+    }
     // The folder picker is created once here and handed down to every card that needs it.
     // The picker does not need to know what the folder is for: the card that opens it passes
     // a callback that receives the picked folder, so each card can update its own state/event.
@@ -109,8 +119,35 @@ fun ToolsScreen(
         onFolderPicked = onPicked
         folderPickerLauncher.launch(null)
     }
+    val cacheLegacyRecordings: (String) -> Unit = { folder ->
+        legacyCacheProgress = LegacyRecordingsCacheProgress(0, 0, 0)
+        coroutineScope.launch {
+            try {
+                RecordingService.generateLegacyRecordingsCache(
+                    context = context.applicationContext,
+                    folder = folder,
+                    sessions = state.allSessions,
+                    sets = state.allSets,
+                    dates = state.allDates
+                ) { processed, total, cached ->
+                    legacyCacheProgress = LegacyRecordingsCacheProgress(
+                        processed = processed,
+                        total = total,
+                        cached = cached
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e("ToolsScreen", "Failed to build the legacy recordings cache", e)
+            } finally {
+                legacyCacheProgress = null
+            }
+        }
+    }
     if (state.isCleaning) {
         DeleteDialog(state = state, onEvent = onEvent, "Clear data", csvFindService)
+    }
+    legacyCacheProgress?.let { progress ->
+        LegacyRecordingsCacheDialog(progress)
     }
     Scaffold(
         topBar = {
