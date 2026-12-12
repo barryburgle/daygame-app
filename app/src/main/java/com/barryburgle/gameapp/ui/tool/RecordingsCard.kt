@@ -53,6 +53,7 @@ fun RecordingsCard(
     state: ToolsState,
     modifier: Modifier,
     folderPicker: (onFolderPicked: (String) -> Unit) -> Unit,
+    onLegacyRecordingsFolderPicked: (String) -> Unit = {},
     onEvent: (ToolEvent) -> Unit
 ) {
     val localContext = LocalContext.current.applicationContext
@@ -158,12 +159,23 @@ fun RecordingsCard(
                 firstCustomAction = {
                     resetLegacyRecordingsFolderShowConfirmation = true
                 },
-                onValueChange = { onEvent(ToolEvent.SetLegacyRecordingsFolder(it)) }
+                onValueChange = { onEvent(ToolEvent.SetLegacyRecordingsFolder(it)) },
+                onFolderPicked = onLegacyRecordingsFolderPicked
             )
             Spacer(modifier = Modifier.height(8.dp))
             val foundLegacyRecordings =
-                RecordingService.listRecordings(state.legacyRecordingsFolder).size
+                RecordingService.countLegacyRecordings(
+                    localContext,
+                    state.legacyRecordingsFolder
+                )
             LittleBodyText("Found $foundLegacyRecordings legacy recordings in ${state.legacyRecordingsFolder}")
+            Spacer(modifier = Modifier.height(8.dp))
+            RecordingService.countLegacyEventsWithRecordings(
+                localContext,
+                state.legacyRecordingsFolder
+            )?.let { matchedEvents ->
+                LittleBodyText("Matching $matchedEvents events with legacy recordings")
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(

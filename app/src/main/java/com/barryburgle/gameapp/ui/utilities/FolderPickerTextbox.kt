@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
@@ -26,9 +25,9 @@ fun FolderPickerTextbox(
     firstCustomAction: (() -> Unit)? = null,
     secondCustomActionIcon: ImageVector? = null,
     secondCustomAction: (() -> Unit)? = null,
-    onValueChange: (String) -> Unit
+    onValueChange: (String) -> Unit,
+    onFolderPicked: ((String) -> Unit)? = null
 ) {
-    val context = LocalContext.current
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -47,7 +46,12 @@ fun FolderPickerTextbox(
             onValueChange = onValueChange
         )
         IconShadowButton(
-            onClick = { folderPicker(onValueChange) },
+            onClick = {
+                folderPicker { picked ->
+                    onValueChange(picked)
+                    onFolderPicked?.invoke(picked)
+                }
+            },
             imageVector = Icons.Default.FolderOpen,
             contentDescription = "Pick $placeholder"
         )

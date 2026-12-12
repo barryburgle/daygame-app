@@ -241,7 +241,8 @@ fun ToolsScreen(
                         state = state,
                         onEvent = onEvent,
                         modifier = settingsCardModifier,
-                        folderPicker = folderPicker
+                        folderPicker = folderPicker,
+                        onLegacyRecordingsFolderPicked = cacheLegacyRecordings
                     )
                 }
             }
