@@ -18,7 +18,6 @@ import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.ui.input.EventRecording
-import com.barryburgle.gameapp.ui.utilities.RecordingsView
 import com.barryburgle.gameapp.ui.utilities.animation.AnimatedStaggeredItem
 import com.barryburgle.gameapp.ui.utilities.quantifier.DescribedQuantifier
 import com.barryburgle.gameapp.ui.utilities.timeline.Timeline
@@ -34,7 +33,8 @@ fun SessionBody(
     onEvent: (GameEvent) -> Unit,
     recordingState: RecordingState = RecordingState(),
     recordings: List<EventRecording> = emptyList(),
-    recordingsEnabled: Boolean = false
+    recordingsEnabled: Boolean = false,
+    legacySearchStatus: LegacyRecordingSearchStatus = LegacyRecordingSearchStatus.DISABLED
 ) {
     Row(
         modifier = Modifier
@@ -123,18 +123,13 @@ fun SessionBody(
             )
         }
     }
-    if (recordings.isNotEmpty()) {
-        Spacer(modifier = Modifier.height(12.dp))
-        AnimatedStaggeredItem(index = 8) {
-            RecordingsView(
-                recordingState = recordingState,
-                recordings = recordings,
-                recordingsEnabled = recordingsEnabled,
-                onTapPlaybackPlay = { onEvent(GameEvent.TapPlaybackPlay(it)) },
-                onTapPlaybackPause = { onEvent(GameEvent.TapPlaybackPause) },
-                onTapRecordingDelete = { onEvent(GameEvent.TapRecordingDelete(it)) },
-                onSetPlaybackPosition = { onEvent(GameEvent.SetPlaybackPosition(it)) }
-            )
-        }
+    AnimatedStaggeredItem(index = 8) {
+        EventRecordingsSection(
+            legacySearchStatus = legacySearchStatus,
+            recordingState = recordingState,
+            recordings = recordings,
+            recordingsEnabled = recordingsEnabled,
+            onEvent = onEvent
+        )
     }
 }

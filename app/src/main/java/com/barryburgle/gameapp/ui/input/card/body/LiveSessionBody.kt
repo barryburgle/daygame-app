@@ -19,7 +19,6 @@ import com.barryburgle.gameapp.service.AbstractSessionService
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.input.dialog.LiveSessionInputButtons
-import com.barryburgle.gameapp.ui.utilities.RecordingsView
 import com.barryburgle.gameapp.ui.utilities.quantifier.DescribedQuantifier
 import com.barryburgle.gameapp.ui.utilities.timeline.Timeline
 
@@ -36,6 +35,7 @@ fun LiveSessionBody(
     recordingState: RecordingState = RecordingState(),
     recordings: List<EventRecording> = emptyList(),
     recordingsEnabled: Boolean = false,
+    legacySearchStatus: LegacyRecordingSearchStatus = LegacyRecordingSearchStatus.DISABLED,
     pinPoints: List<PinPoint>,
     leads: List<Lead>,
     pullOClockReminderInterval: Int
@@ -133,14 +133,12 @@ fun LiveSessionBody(
             modifier = Modifier.fillMaxWidth()
         )
     }
-    Spacer(modifier = Modifier.height(12.dp))
-    RecordingsView(
+    EventRecordingsSection(
+        legacySearchStatus = legacySearchStatus,
         recordingState = recordingState,
         recordings = recordings,
         recordingsEnabled = recordingsEnabled,
-        onTapPlaybackPlay = { onEvent(GameEvent.TapPlaybackPlay(it)) },
-        onTapPlaybackPause = { onEvent(GameEvent.TapPlaybackPause) },
-        onTapRecordingDelete = { onEvent(GameEvent.TapRecordingDelete(it)) },
-        onSetPlaybackPosition = { onEvent(GameEvent.SetPlaybackPosition(it)) }
+        onEvent = onEvent,
+        showWhenEmpty = true
     )
 }
