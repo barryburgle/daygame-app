@@ -93,8 +93,15 @@ fun LegacyRecordingsCacheResultDialog(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
+            if (diagnostics.filesWithFileNameDate > 0) {
+                LittleBodyText(
+                    "${diagnostics.filesWithFileNameDate} of ${diagnostics.totalFiles} files got their date from the name of the file (like \"Aug 7. 12.12 PM ...\")"
+                )
+            }
             if (diagnostics.filesWithFallbackDate == 0) {
-                LittleBodyText("Every file has a readable date inside its own metadata")
+                if (diagnostics.filesWithFileNameDate == 0) {
+                    LittleBodyText("Every file has a readable date inside its own metadata")
+                }
             } else {
                 LittleBodyText(
                     "${diagnostics.filesWithFallbackDate} of ${diagnostics.totalFiles} files have no readable date inside their metadata: their file modification date was used instead, which is often the day you copied them and not the recording day",
@@ -128,6 +135,12 @@ fun LegacyRecordingsCacheResultDialog(
                 )
             }
 
+            if (diagnostics.sampleFileNames.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                LittleBodyText(
+                    "File names used: ${diagnostics.sampleFileNames.joinToString("  |  ")}"
+                )
+            }
             if (diagnostics.sampleRawDates.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 LittleBodyText(

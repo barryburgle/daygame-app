@@ -1,6 +1,7 @@
 package com.barryburgle.gameapp.service.recording
 
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.MediaMetadataRetriever
@@ -9,6 +10,7 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.os.Environment
 import android.os.IBinder
+import android.os.storage.StorageManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.barryburgle.gameapp.R
@@ -18,6 +20,9 @@ import com.barryburgle.gameapp.model.enums.RecordingActionEnum
 import com.barryburgle.gameapp.model.recording.PlaybackProgress
 import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
+import com.barryburgle.gameapp.model.session.AbstractSession
+import com.barryburgle.gameapp.model.set.SingleSet
+import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.service.notification.NotificationService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,18 +35,62 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Files
-import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import java.nio.file.attribute.BasicFileAttributes
+import java.text.ParseException
+import java.text.ParsePosition
 import java.text.SimpleDateFormat
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
+import com.barryburgle.gameapp.model.date.Date as GameDate
+
+private data class LegacyRecordingEntry(
+    val timestampMillis: Long,
+    val path: String,
+    val fromFileName: Boolean = false,
+    val fromMetadata: Boolean = false,
+    val unreadable: Boolean = false,
+    val rawDate: String? = null
+)
+
+private data class LegacyRecordingsCache(
+    val folder: String?,
+    val recordingsByEvent: Map<String, List<String>>
+)
+
+data class LegacyCacheDiagnostics(
+    val totalFiles: Int,
+    val filesWithFileNameDate: Int,
+    val filesWithMetadataDate: Int,
+    val filesWithFallbackDate: Int,
+    val filesUnreadable: Int,
+    // Files sharing the exact same timestamp with at least one other file.
+    val duplicateTimestamps: Int,
+    // Minutes containing 3+ recordings: a strong hint that the dates are copy times, not real ones.
+    val crowdedMinutes: Int,
+    val matchedRecordings: Int,
+    val matchedEvents: Int,
+    val totalEvents: Int,
+    // A few raw METADATA_KEY_DATE values, useful to spot an unexpected format.
+    val sampleRawDates: List<String>,
+    // A few file names whose date was read from the name itself.
+    val sampleFileNames: List<String>
+)
+
+data class EventWindowSpec(
+    val key: String,
+    val startHour: String,
+    val endHour: String
+)
 
 class RecordingService : Service() {
 
@@ -56,7 +105,58 @@ class RecordingService : Service() {
         const val RECORDING_FILE_NAME = "dg"
         const val RECORDING_FILE_EXTENSION = ".m4a"
         const val NOTIFICATION_ID = 101
+        private const val LEGACY_CACHE_FILE_NAME = "legacy_recordings_cache.tsv"
+        private const val LEGACY_CACHE_VERSION = 1
         private val SUPPORTED_AUDIO_EXTENSIONS = setOf(".m4a", ".mp3", ".wav")
+        private val METADATA_DATE_PATTERNS = listOf(
+            "yyyyMMdd'T'HHmmss.SSS'Z'",
+            "yyyyMMdd'T'HHmmss'Z'",
+            "yyyyMMdd'T'HHmmss.SSSZ",
+            "yyyyMMdd'T'HHmmssZ",
+            "yyyyMMdd'T'HHmmss.SSSXXX",
+            "yyyyMMdd'T'HHmmssXXX",
+            "yyyyMMddHHmmss",
+            "yyyyMMddHHmmss.SSS",
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSZ",
+            "yyyy-MM-dd'T'HH:mm:ssZ",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd HH:mm:ss.SSS",
+            "yyyy-MM-dd HH:mm:ss.SSSZ",
+            // Some mp4 tools (and old Android recorders) write the QuickTime style date.
+            "yyyy:MM:dd HH:mm:ss",
+            "yyyy:MM:dd HH:mm:ss.SSS",
+            // java.util.Date.toString(), used by a few metadata writers.
+            "EEE MMM dd HH:mm:ss zzz yyyy",
+            "EEE MMM dd HH:mm:ss zzz yyyy.SSS",
+            "yyyy/MM/dd HH:mm:ss",
+            "dd/MM/yyyy HH:mm:ss"
+        )
+
+        // Memo/recorder apps on some phones name the files after the recording moment, without a
+        // year: "Aug 7. 12.12 PM something", "Feb 1, 11.15 AM something". Only the very beginning
+        // of the name is parsed, anything after the time is ignored.
+        private val FILE_NAME_DATE_REGEX = Regex(
+            "^([A-Za-z]{3,9})\\.?\\s+(\\d{1,2})(?:,?\\s*(\\d{4}))?[,.]?\\s*(\\d{1,2})[.:](\\d{2})\\s*([AaPp])\\.?\\s*[Mm]"
+        )
+        private val FILE_NAME_MONTHS: Map<String, Int> =
+            java.time.Month.values().flatMap { month ->
+                listOf(
+                    month.name.take(3).lowercase(Locale.US) to month.value,
+                    month.name.lowercase(Locale.US) to month.value
+                )
+            }.toMap() + ("sept" to 9)
+
+        // The cache is rebuilt only when the user picks a legacy folder. Keeping the parsed event
+        // map in memory makes every visible event card lookup a single map access.
+        @Volatile
+        private var legacyRecordingsCache: LegacyRecordingsCache? = null
+
+        @Volatile
+        private var legacyRecordingsCacheStamp: Long = -1L
 
         private val _state = MutableStateFlow(RecordingState())
         val state = _state.asStateFlow() // non-mutable public state flow
@@ -110,69 +210,491 @@ class RecordingService : Service() {
             ?.filter { it.name.endsWith(RECORDING_FILE_EXTENSION) }?.map { it.name }
             ?.sortedDescending() ?: emptyList()
 
+        fun legacyRecordingsCacheFile(context: Context): File =
+            File(context.filesDir, LEGACY_CACHE_FILE_NAME)
+
+        fun countLegacyRecordings(context: Context, folder: String): Int {
+            val directory = resolveLegacyRecordingsFolder(context, folder)
+            if (!directory.isDirectory) return 0
+            return directory.listFiles()
+                ?.count { it.isFile && isSupportedAudioFile(it) }
+                ?: 0
+        }
+
         /**
-         * Scans filesystem attributes (creation/modified time in seconds) for `.m4a`, `.mp3`, and `.wav`
-         * files in [folder] whose recording start falls on [eventDate] between
-         * `[startTime - 10 minutes, endTime + 10 minutes]`.
-         * Call from a background dispatcher (`Dispatchers.IO`) during UI scrolling.
+         * Reads every supported audio file in [folder], extracts METADATA_KEY_DATE, associates the
+         * files with every persisted session/set/date using the same ±10 minutes window used by the
+         * previous lookup, and writes an `<event key>\t<absolute path>` cache file under the app's
+         * private folder.
+         *
+         * The resulting map key is `session_<id>`, `set_<id>`, or `date_<id>`. Every event is
+         * written even when it has no matching recording.
+         * [onProgress] receives (processed, total, cached).
          */
-        fun findRecordingsInWindow(
-            eventDate: LocalDate, startTime: LocalTime, endTime: LocalTime, folder: String
-        ): List<String> {
-            val dir = recordingsFolder(folder)
-            if (!dir.exists() || !dir.isDirectory) return emptyList()
-
-            val zoneId = ZoneId.systemDefault()
-            val windowStart = LocalDateTime.of(eventDate, startTime).minusMinutes(10)
-            val rawWindowEnd = LocalDateTime.of(eventDate, endTime).plusMinutes(10)
-            val windowEnd = if (rawWindowEnd.isBefore(windowStart)) {
-                rawWindowEnd.plusDays(1)
+        suspend fun generateLegacyRecordingsCache(
+            context: Context,
+            folder: String,
+            sessions: List<AbstractSession> = emptyList(),
+            sets: List<SingleSet> = emptyList(),
+            dates: List<GameDate> = emptyList(),
+            onProgress: (processed: Int, total: Int, cached: Int) -> Unit = { _, _, _ -> },
+            onDiagnostics: (LegacyCacheDiagnostics) -> Unit = {}
+        ): Int = withContext(Dispatchers.IO) {
+            val directory = resolveLegacyRecordingsFolder(context, folder)
+            val files = if (directory.isDirectory) {
+                directory.listFiles()
+                    ?.filter { it.isFile && isSupportedAudioFile(it) }
+                    ?.sortedBy { it.name }
+                    ?: emptyList()
             } else {
-                rawWindowEnd
+                emptyList()
             }
 
-            val windowStartSec = windowStart.atZone(zoneId).toEpochSecond()
-            val windowEndSec = windowEnd.atZone(zoneId).toEpochSecond()
+            // The event map is built first: the same ±10 minutes windows are also needed to guess
+            // the missing year of file names such as "Aug 7. 12.12 PM ...".
+            val recordingsByEvent = LinkedHashMap<String, MutableList<String>>()
+            val eventWindows = ArrayList<EventWindowSpec>()
+            sessions.forEach { session ->
+                val key = legacyEventKey(AbstractSession::class.java.simpleName, session.id)
+                    ?: return@forEach
+                recordingsByEvent.getOrPut(key) { mutableListOf() }
+                eventWindows.add(
+                    EventWindowSpec(
+                        key = key,
+                        startHour = session.startHour,
+                        endHour = session.endHour
+                    )
+                )
+            }
+            sets.forEach { set ->
+                val key = legacyEventKey(SingleSet::class.java.simpleName, set.id)
+                    ?: return@forEach
+                recordingsByEvent.getOrPut(key) { mutableListOf() }
+                eventWindows.add(
+                    EventWindowSpec(
+                        key = key,
+                        startHour = set.startHour,
+                        endHour = set.endHour
+                    )
+                )
+            }
+            dates.forEach { date ->
+                val key = legacyEventKey(GameDate::class.java.simpleName, date.id)
+                    ?: return@forEach
+                recordingsByEvent.getOrPut(key) { mutableListOf() }
+                eventWindows.add(
+                    EventWindowSpec(
+                        key = key,
+                        startHour = date.startHour,
+                        endHour = date.endHour
+                    )
+                )
+            }
+            val mergedWindows = mergeWindows(
+                eventWindows.mapNotNull { spec -> eventWindowOf(spec) }
+            )
 
-            val entries = try {
-                Files.newDirectoryStream(dir.toPath())
-            } catch (e: Exception) {
-                Log.e("RecordingService", "Failed to scan directory ${dir.absolutePath}", e)
-                return emptyList()
+            val total = files.size
+            val recordings = ArrayList<LegacyRecordingEntry>(total)
+            var filesWithFileNameDate = 0
+            var filesWithMetadataDate = 0
+            var filesUnreadable = 0
+            val sampleRawDates = LinkedHashSet<String>()
+            val sampleFileNames = LinkedHashSet<String>()
+            onProgress(0, total, 0)
+
+            files.forEachIndexed { index, file ->
+                val entry = legacyEntryOf(file, mergedWindows)
+                when {
+                    entry.fromFileName -> {
+                        filesWithFileNameDate++
+                        if (sampleFileNames.size < 3) sampleFileNames.add(file.name)
+                    }
+
+                    entry.fromMetadata -> {
+                        filesWithMetadataDate++
+                        entry.rawDate?.let { raw ->
+                            if (sampleRawDates.size < 3) sampleRawDates.add(raw)
+                        }
+                    }
+                }
+                if (entry.unreadable) filesUnreadable++
+                recordings.add(entry)
+                onProgress(index + 1, total, recordings.size)
             }
 
-            val matches = ArrayList<String>(8)
-            entries.use { stream ->
-                for (path in stream) {
-                    val fileName = path.fileName?.toString() ?: continue
-                    val dotIndex = fileName.lastIndexOf('.')
-                    if (dotIndex < 0) continue
-                    val ext = fileName.substring(dotIndex).lowercase(Locale.US)
-                    if (ext !in SUPPORTED_AUDIO_EXTENSIONS) continue
+            // The association still uses the timestamp window: a recording can legitimately
+            // belong to a set, its parent session, or a nearby date.
+            recordings.sortWith(compareBy({ it.timestampMillis }, { it.path }))
 
-                    val startSec = filesystemStartSeconds(path, zoneId) ?: continue
-                    if (startSec in windowStartSec..windowEndSec) {
-                        matches.add(path.toString())
+            eventWindows.forEach { spec ->
+                val window = eventWindowOf(spec) ?: return@forEach
+                recordingsByEvent.getValue(spec.key).addAll(
+                    recordingsInWindow(recordings, window[0], window[1])
+                )
+            }
+
+            val cacheFile = legacyRecordingsCacheFile(context)
+            cacheFile.parentFile?.mkdirs()
+            val tempFile = File(cacheFile.parentFile, "${cacheFile.name}.tmp")
+            tempFile.bufferedWriter().use { writer ->
+                writer.append("#version\t").append(LEGACY_CACHE_VERSION.toString()).append('\n')
+                writer.append("#folder\t").append(folder).append('\n')
+                recordingsByEvent.forEach { (key, paths) ->
+                    if (paths.isEmpty()) {
+                        // Keep every event in the map, even when it has no legacy recording yet.
+                        writer.append(key).append('\t').append('\n')
+                    } else {
+                        paths.forEach { path ->
+                            writer.append(key).append('\t').append(path).append('\n')
+                        }
                     }
                 }
             }
+            if (cacheFile.exists()) cacheFile.delete()
+            if (!tempFile.renameTo(cacheFile)) {
+                tempFile.copyTo(cacheFile, overwrite = true)
+                tempFile.delete()
+            }
 
-            matches.sortDescending()
+            val cachedRecordingPaths = recordingsByEvent.values.flatten().toSet().size
+            onProgress(total, total, cachedRecordingPaths)
+
+            onDiagnostics(
+                LegacyCacheDiagnostics(
+                    totalFiles = total,
+                    filesWithFileNameDate = filesWithFileNameDate,
+                    filesWithMetadataDate = filesWithMetadataDate,
+                    filesWithFallbackDate = total - filesWithFileNameDate - filesWithMetadataDate,
+                    filesUnreadable = filesUnreadable,
+                    duplicateTimestamps = recordings
+                        .groupBy { it.timestampMillis }
+                        .values
+                        .filter { it.size > 1 }
+                        .sumOf { it.size },
+                    crowdedMinutes = recordings
+                        .groupBy { it.timestampMillis / 60_000L }
+                        .count { it.value.size >= 3 },
+                    matchedRecordings = cachedRecordingPaths,
+                    matchedEvents = recordingsByEvent.count { (_, paths) -> paths.isNotEmpty() },
+                    totalEvents = recordingsByEvent.size,
+                    sampleRawDates = sampleRawDates.toList(),
+                    sampleFileNames = sampleFileNames.toList()
+                )
+            )
+
+            val snapshot = recordingsByEvent.mapValues { (_, paths) -> paths.toList() }
+            legacyRecordingsCache = LegacyRecordingsCache(folder, snapshot)
+            legacyRecordingsCacheStamp = cacheStamp(cacheFile)
+            recordings.size
+        }
+
+        /**
+         * Looks up the already-built per-event map. When the cache is missing, built for another
+         * folder, or from an older version, falls back to scanning the folder with the same
+         * ±10 minutes window.
+         */
+        fun findLegacyRecordingsForEvent(
+            context: Context,
+            folder: String,
+            eventKey: String?,
+            startHour: String
+        ): List<String> {
+            val cache = loadLegacyRecordingsCache(context)
+            if (cache != null && (cache.folder == null || cache.folder == folder)) {
+                if (eventKey == null) return emptyList()
+
+                val cached = cache.recordingsByEvent[eventKey]
+                if (cached != null) {
+                    // Files can be deleted after the cache was built; don't offer a missing one.
+                    return cached.filter { File(it).exists() }
+                }
+
+                // A key that is not in the snapshot belongs to an event created after the cache
+                // was built. Run the window scan once and memoize it in memory so scrolling back
+                // to that card is a map hit again.
+                val eventStart = parseEventStart(startHour) ?: return emptyList()
+                val scanned = scanLegacyRecordingsInWindow(
+                    context,
+                    folder,
+                    eventStart.minusMinutes(10).toInstant().toEpochMilli(),
+                    eventStart.plusMinutes(10).toInstant().toEpochMilli()
+                )
+                rememberEventRecordings(folder, eventKey, scanned)
+                return scanned
+            }
+
+            val eventStart = parseEventStart(startHour) ?: return emptyList()
+            return scanLegacyRecordingsInWindow(
+                context,
+                folder,
+                eventStart.minusMinutes(10).toInstant().toEpochMilli(),
+                eventStart.plusMinutes(10).toInstant().toEpochMilli()
+            )
+        }
+
+        /**
+         * Number of events that the last scan associated at least one legacy recording with.
+         * Reads the cache only: no scan and no binary search. Returns null when there is no cache
+         * for [folder] (never scanned, or scanned another folder).
+         */
+        fun countLegacyEventsWithRecordings(context: Context, folder: String): Int? {
+            val cache = loadLegacyRecordingsCache(context) ?: return null
+            if (cache.folder != null && cache.folder != folder) return null
+            return cache.recordingsByEvent.count { (_, paths) -> paths.isNotEmpty() }
+        }
+
+        @Synchronized
+        private fun rememberEventRecordings(
+            folder: String,
+            eventKey: String,
+            paths: List<String>
+        ) {
+            val current = legacyRecordingsCache ?: return
+            if (current.folder != null && current.folder != folder) return
+            val updated = LinkedHashMap(current.recordingsByEvent)
+            updated[eventKey] = paths
+            legacyRecordingsCache = current.copy(recordingsByEvent = updated)
+        }
+
+        /**
+         * Builds the stable cache key for an event: `session_<id>`, `set_<id>`, or `date_<id>`.
+         * The class type is the same one stored in SortableGameEvent.classType.
+         */
+        fun legacyEventKey(classType: String, eventId: Long?): String? {
+            if (eventId == null) return null
+            val prefix = when (classType) {
+                AbstractSession::class.java.simpleName -> "session"
+                SingleSet::class.java.simpleName -> "set"
+                GameDate::class.java.simpleName -> "date"
+                else -> return null
+            }
+            return "${prefix}_$eventId"
+        }
+
+        private fun parseEventStart(startHour: String): OffsetDateTime? {
+            val trimmed = startHour.trim()
+            if (trimmed.isEmpty()) return null
+
+            val parsed = try {
+                OffsetDateTime.parse(trimmed, FormatService.SAVE_TIME_FORMATTER)
+            } catch (_: Exception) {
+                try {
+                    OffsetDateTime.parse(trimmed)
+                } catch (_: Exception) {
+                    try {
+                        LocalDateTime.parse(trimmed).atOffset(ZoneOffset.UTC)
+                    } catch (e: Exception) {
+                        Log.e("RecordingService", "Invalid event start time: $startHour", e)
+                        return null
+                    }
+                }
+            }
+            return parsed.toLocalDateTime().atZone(ZoneId.systemDefault()).toOffsetDateTime()
+        }
+
+        /**
+         * Binary-searches the timestamp-sorted recordings for one event window. Only used while
+         * building the map, never while scrolling the Input screen.
+         */
+        private fun recordingsInWindow(
+            recordings: List<LegacyRecordingEntry>,
+            windowStartMillis: Long,
+            windowEndMillis: Long
+        ): List<String> {
+            var low = 0
+            var high = recordings.size
+            while (low < high) {
+                val mid = (low + high) ushr 1
+                if (recordings[mid].timestampMillis < windowStartMillis) {
+                    low = mid + 1
+                } else {
+                    high = mid
+                }
+            }
+            val firstIndex = low
+
+            low = firstIndex
+            high = recordings.size
+            while (low < high) {
+                val mid = (low + high) ushr 1
+                if (recordings[mid].timestampMillis <= windowEndMillis) {
+                    low = mid + 1
+                } else {
+                    high = mid
+                }
+            }
+            val lastExclusive = low
+            if (firstIndex >= lastExclusive) return emptyList()
+
+            // Newest first, matching the ordering used by the event cards.
+            val matches = ArrayList<String>(lastExclusive - firstIndex)
+            for (index in lastExclusive - 1 downTo firstIndex) {
+                matches.add(recordings[index].path)
+            }
             return matches
         }
 
-        private fun filesystemStartSeconds(path: Path, zoneId: ZoneId): Long? {
-            return try {
-                val attrs = Files.readAttributes(path, BasicFileAttributes::class.java)
-                if (!attrs.isRegularFile) return null
-                val createdSec = attrs.creationTime().toInstant().atZone(zoneId).toEpochSecond()
-                val modifiedSec =
-                    attrs.lastModifiedTime().toInstant().atZone(zoneId).toEpochSecond()
-                if (createdSec > 0L) minOf(createdSec, modifiedSec) else modifiedSec
-            } catch (_: Exception) {
-                null
+        private fun scanLegacyRecordingsInWindow(
+            context: Context,
+            folder: String,
+            windowStartMillis: Long,
+            windowEndMillis: Long
+        ): List<String> {
+            val directory = resolveLegacyRecordingsFolder(context, folder)
+            if (!directory.isDirectory) return emptyList()
+
+            return directory.listFiles()
+                ?.filter { it.isFile && isSupportedAudioFile(it) }
+                ?.mapNotNull { file ->
+                    val timestamp = legacyEntryOf(
+                        file,
+                        listOf(longArrayOf(windowStartMillis, windowEndMillis))
+                    ).timestampMillis
+                    if (timestamp in windowStartMillis..windowEndMillis) {
+                        file.absolutePath
+                    } else {
+                        null
+                    }
+                }
+                ?.sortedDescending()
+                ?: emptyList()
+        }
+
+        private fun eventWindowOf(spec: EventWindowSpec): LongArray? {
+            val eventStart = parseEventStart(spec.startHour) ?: return null
+            val eventEnd = parseEventStart(spec.endHour) ?: return null
+            return longArrayOf(
+                eventStart.minusMinutes(10).toInstant().toEpochMilli(),
+                eventEnd.plusMinutes(10).toInstant().toEpochMilli()
+            )
+        }
+
+        private fun mergeWindows(windows: List<LongArray>): List<LongArray> {
+            if (windows.isEmpty()) return emptyList()
+            val sorted = windows.sortedBy { it[0] }
+            val merged = ArrayList<LongArray>(sorted.size)
+            var currentStart = sorted.first()[0]
+            var currentEnd = sorted.first()[1]
+            for (index in 1 until sorted.size) {
+                val (start, end) = sorted[index]
+                if (start <= currentEnd) {
+                    if (end > currentEnd) currentEnd = end
+                } else {
+                    merged.add(longArrayOf(currentStart, currentEnd))
+                    currentStart = start
+                    currentEnd = end
+                }
+            }
+            merged.add(longArrayOf(currentStart, currentEnd))
+            return merged
+        }
+
+        private fun isInAnyWindow(mergedWindows: List<LongArray>, timestamp: Long): Boolean {
+            var low = 0
+            var high = mergedWindows.size - 1
+            var candidate = -1
+            while (low <= high) {
+                val mid = (low + high) ushr 1
+                if (mergedWindows[mid][0] <= timestamp) {
+                    candidate = mid
+                    low = mid + 1
+                } else {
+                    high = mid - 1
+                }
+            }
+            return candidate >= 0 && timestamp <= mergedWindows[candidate][1]
+        }
+
+        private fun loadLegacyRecordingsCache(context: Context): LegacyRecordingsCache? {
+            val cacheFile = legacyRecordingsCacheFile(context)
+            if (!cacheFile.exists()) return null
+
+            val stamp = cacheStamp(cacheFile)
+            legacyRecordingsCache?.let { cached ->
+                if (stamp == legacyRecordingsCacheStamp) return cached
+            }
+
+            var cachedVersion: Int? = null
+            var cachedFolder: String? = null
+            val recordingsByEvent = LinkedHashMap<String, MutableList<String>>()
+            try {
+                cacheFile.bufferedReader().use { reader ->
+                    reader.forEachLine { line ->
+                        when {
+                            line.startsWith("#version\t") -> {
+                                cachedVersion = line.removePrefix("#version\t").toIntOrNull()
+                            }
+
+                            line.startsWith("#folder\t") -> {
+                                cachedFolder = line.removePrefix("#folder\t")
+                            }
+
+                            line.isBlank() || line.startsWith("#") -> Unit
+                            else -> {
+                                val tab = line.indexOf('\t')
+                                if (tab > 0) {
+                                    val key = line.substring(0, tab)
+                                    val path = line.substring(tab + 1)
+                                    if (key.isNotBlank()) {
+                                        val paths = recordingsByEvent.getOrPut(key) {
+                                            mutableListOf()
+                                        }
+                                        if (path.isNotBlank()) paths.add(path)
+                                    }
+                                } else if (line.isNotBlank()) {
+                                    // An event that currently has no legacy recording.
+                                    recordingsByEvent.getOrPut(line) { mutableListOf() }
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("RecordingService", "Failed to read legacy recordings cache", e)
+                return null
+            }
+
+            // A cache written by an older version uses a different format. Ignore it and let the
+            // caller use the filesystem fallback until the folder is picked again and rebuilt.
+            if (cachedVersion != LEGACY_CACHE_VERSION) return null
+
+            val snapshot = recordingsByEvent.mapValues { (_, paths) -> paths.toList() }
+            return LegacyRecordingsCache(cachedFolder, snapshot).also { cache ->
+                legacyRecordingsCache = cache
+                legacyRecordingsCacheStamp = stamp
             }
         }
+
+        private fun cacheStamp(cacheFile: File): Long =
+            cacheFile.lastModified() * 31L + cacheFile.length()
+
+        private fun resolveLegacyRecordingsFolder(context: Context, folder: String): File {
+            val path = folder.trim()
+            if (path.isEmpty()) return recordingsFolder(path)
+
+            val explicit = File(path)
+            if (explicit.isAbsolute) return explicit
+
+            val volumeName = path.substringBefore("/")
+            val relativePath = path.substringAfter("/", missingDelimiterValue = "")
+            if (relativePath.isNotEmpty()) {
+                val volume = context.getSystemService(StorageManager::class.java)
+                    ?.storageVolumes
+                    ?.firstOrNull {
+                        it.getDescription(context).equals(volumeName, ignoreCase = true)
+                    }
+                val uuid = volume?.uuid
+                if (!uuid.isNullOrBlank()) {
+                    return File("/storage/$uuid", relativePath)
+                }
+            }
+
+            return recordingsFolder(path)
+        }
+
+        private fun isSupportedAudioFile(file: File): Boolean =
+            ".${file.extension.lowercase(Locale.US)}" in SUPPORTED_AUDIO_EXTENSIONS
 
         // return list of recordings for a session
         fun recordingsOf(sessionId: Long?, recordings: List<String>): List<String> =
@@ -213,26 +735,184 @@ class RecordingService : Service() {
         fun dateWrittenOf(filePath: String): Long {
             val file = File(filePath)
             if (!file.exists()) return 0L
+            return legacyEntryOf(file).timestampMillis
+        }
+
+        /**
+         * Reads one recording and records where its timestamp came from, so the scan can report
+         * how many files really had a usable date inside their metadata.
+         *
+         * Order of preference: date in the file name (a memo recorder writes the real recording
+         * moment there), then METADATA_KEY_DATE, then the file modification date.
+         * [mergedWindows], when provided, is used to pick the missing year of a name such as
+         * "Aug 7. 12.12 PM".
+         */
+        private fun legacyEntryOf(
+            file: File,
+            mergedWindows: List<LongArray>? = null
+        ): LegacyRecordingEntry {
+            val fileNameDate = parseFileNameDate(file.name)
+            if (fileNameDate != null) {
+                val preferredYear = preferredYearOf(fileNameDate, file.lastModified())
+                val timestamp = resolveFileNameTimestamp(fileNameDate, preferredYear, mergedWindows)
+                if (timestamp != null) {
+                    return LegacyRecordingEntry(
+                        timestampMillis = timestamp,
+                        path = file.absolutePath,
+                        fromFileName = true,
+                        rawDate = file.name
+                    )
+                }
+            }
 
             val retriever = MediaMetadataRetriever()
             return try {
                 retriever.setDataSource(file.absolutePath)
-                val dateStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE)
-
-                if (dateStr != null) {
-                    // Android media metadata dates typically follow ISO 8601 formats like "YYYYMMDDTHHMMSS.000Z"
-                    val format = SimpleDateFormat("yyyyMMdd'T'HHmmss.SSS'Z'", Locale.US)
-                    format.parse(dateStr)?.time ?: file.lastModified()
+                val rawDate = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DATE)
+                val parsed = rawDate?.let { parseMetadataDate(it) }
+                if (parsed != null) {
+                    LegacyRecordingEntry(
+                        timestampMillis = parsed,
+                        path = file.absolutePath,
+                        fromMetadata = true,
+                        rawDate = rawDate?.trim()?.takeIf { it.isNotEmpty() }
+                    )
                 } else {
-                    // Fallback to file system's last modified timestamp
-                    file.lastModified()
+                    LegacyRecordingEntry(
+                        timestampMillis = file.lastModified(),
+                        path = file.absolutePath,
+                        rawDate = rawDate?.trim()?.takeIf { it.isNotEmpty() }
+                    )
                 }
             } catch (e: Exception) {
-                Log.e("RecordingService", "Failed to extract date from $filePath", e)
-                file.lastModified()
+                Log.e("RecordingService", "Failed to extract date from ${file.absolutePath}", e)
+                LegacyRecordingEntry(
+                    timestampMillis = file.lastModified(),
+                    path = file.absolutePath,
+                    unreadable = true
+                )
             } finally {
                 retriever.release()
             }
+        }
+
+        private data class FileNameDate(
+            val month: Int,
+            val day: Int,
+            val hour: Int,
+            val minute: Int,
+            val year: Int?
+        )
+
+        /**
+         * Parses the leading "Aug 7. 12.12 PM" / "Feb 1, 11.15 AM" part of a file name. Anything
+         * written after the time is ignored; a year is used only when the name actually has one.
+         */
+        private fun parseFileNameDate(fileName: String): FileNameDate? {
+            val match = FILE_NAME_DATE_REGEX.find(fileName) ?: return null
+            val month = FILE_NAME_MONTHS[match.groupValues[1].lowercase(Locale.US)] ?: return null
+            val day = match.groupValues[2].toIntOrNull() ?: return null
+            val explicitYear = match.groupValues[3].toIntOrNull()?.takeIf { it in 1970..2100 }
+            val rawHour = match.groupValues[4].toIntOrNull() ?: return null
+            val minute = match.groupValues[5].toIntOrNull() ?: return null
+            if (day !in 1..31 || rawHour !in 1..12 || minute !in 0..59) return null
+
+            val pm = match.groupValues[6].equals("p", ignoreCase = true)
+            val hour = when {
+                rawHour == 12 -> if (pm) 12 else 0
+                pm -> rawHour + 12
+                else -> rawHour
+            }
+            return FileNameDate(month, day, hour, minute, explicitYear)
+        }
+
+        /**
+         * First guess for a name without a year: the year of the file modification date, moved to
+         * the previous year when that would place the memo in the future (e.g. a memo recorded on
+         * Dec 31 and copied on Jan 2).
+         */
+        private fun preferredYearOf(date: FileNameDate, modifiedMillis: Long): Int {
+            val modifiedDate = Instant.ofEpochMilli(modifiedMillis)
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+            val sameYear = try {
+                LocalDate.of(modifiedDate.year, date.month, date.day)
+            } catch (_: Exception) {
+                return modifiedDate.year
+            }
+            return if (sameYear.isAfter(modifiedDate.plusDays(1))) {
+                modifiedDate.year - 1
+            } else {
+                modifiedDate.year
+            }
+        }
+
+        /**
+         * Turns the name date into a timestamp. Without a year in the name, the year that makes the
+         * memo fall inside one of the event windows is preferred (closest to the file year first);
+         * if no year fits, the first guess is kept.
+         */
+        private fun resolveFileNameTimestamp(
+            date: FileNameDate,
+            preferredYear: Int,
+            mergedWindows: List<LongArray>?
+        ): Long? {
+            date.year?.let { explicit -> return timestampOfNameDate(date, explicit) }
+
+            val preferred = timestampOfNameDate(date, preferredYear)
+            if (mergedWindows.isNullOrEmpty() || preferred == null) return preferred
+
+            for (delta in 0..15) {
+                val years = if (delta == 0) {
+                    listOf(preferredYear)
+                } else {
+                    listOf(preferredYear - delta, preferredYear + delta)
+                }
+                for (year in years) {
+                    val timestamp = timestampOfNameDate(date, year) ?: continue
+                    if (isInAnyWindow(mergedWindows, timestamp)) return timestamp
+                }
+            }
+            return preferred
+        }
+
+        private fun timestampOfNameDate(date: FileNameDate, year: Int): Long? = try {
+            LocalDateTime.of(year, date.month, date.day, date.hour, date.minute)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        } catch (_: Exception) {
+            null
+        }
+
+        private fun parseMetadataDate(value: String): Long? {
+            val trimmed = value.trim()
+            if (trimmed.isEmpty()) return null
+
+            // Some writers store a raw epoch instead of a date string.
+            if (trimmed.all { it.isDigit() }) {
+                when (trimmed.length) {
+                    10 -> return trimmed.toLongOrNull()?.times(1000L) // epoch seconds
+                    13 -> return trimmed.toLongOrNull() // epoch milliseconds
+                }
+            }
+
+            for (pattern in METADATA_DATE_PATTERNS) {
+                try {
+                    val format = SimpleDateFormat(pattern, Locale.US)
+                    // Android's media scanner parses METADATA_KEY_DATE as UTC (the trailing "Z" is
+                    // part of the format), so keep the same convention here.
+                    format.timeZone = TimeZone.getDefault()
+                    val position = ParsePosition(0)
+                    val parsed = format.parse(trimmed, position)
+                    if (parsed != null && position.index == trimmed.length) {
+                        return parsed.time
+                    }
+                } catch (_: ParseException) {
+                    // Try the next known metadata date format.
+                }
+            }
+            return null
         }
 
         // move recordings from a folder to other
