@@ -47,6 +47,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +61,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -70,6 +72,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -114,7 +117,34 @@ import com.barryburgle.gameapp.ui.utilities.selection.MultiChoiceButton
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private val eventTypeChoiceValues = EventTypeEnum.getChoiceValues()
+private val recordedFilterIndex = eventTypeChoiceValues.size
+private val choiceIcons = eventTypeChoiceValues.map { it.getIcon()!! }
+private val choiceDescriptions = eventTypeChoiceValues.map { it.getField() }
+
+/**
+ * True when the event has something to play: an app recording owned by its session, or a legacy
+ * recording matched to it in the cache. Two set lookups, no filesystem access.
+ */
+private fun SortableGameEvent.hasRecordings(
+    recordedSessionIds: Set<Long>,
+    legacyRecordedKeys: Set<String>
+): Boolean {
+    val event = this.event
+    val eventId = when (event) {
+        is AbstractSession -> event.id
+        is SingleSet -> event.id
+        is Date -> event.id
+        else -> null
+    }
+    if (event is AbstractSession && event.id in recordedSessionIds) return true
+    val key = RecordingService.legacyEventKey(classType, eventId) ?: return false
+    return key in legacyRecordedKeys
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,6 +172,41 @@ fun InputScreen(
     val density = LocalDensity.current
     val topBarHeightDp = with(density) { topBarHeightPx.toDp() }
 
+    // The type filters live in the ViewModel, the mic mode is UI-only: it is a "find my
+    // recordings" lens, not a persisted event type. The 5th entry is stored "showing all" first,
+    // so the segment looks active for "All" and steps back when the mic is on.
+    val selectedOptions = remember {
+        mutableStateListOf(true, true, true, true, true)
+    }
+    val onlyRecorded = !selectedOptions[recordedFilterIndex]
+    // Cheap lookups used to decide whether an event has something to play.
+    val recordedSessionIds = remember(state.recordings) {
+        RecordingService.recordedSessionIds(state.recordings)
+    }
+    var legacyRecordedKeys by remember { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(onlyRecorded, state.syncLegacyRecordings, state.legacyRecordingsFolder) {
+        legacyRecordedKeys = if (onlyRecorded && state.syncLegacyRecordings) {
+            withContext(Dispatchers.IO) {
+                RecordingService.legacyEventKeysWithRecordings(
+                    localContext,
+                    state.legacyRecordingsFolder
+                )
+            }
+        } else {
+            emptySet()
+        }
+    }
+
+    // TODO: the filtering logic for events with associated recordings now stays on the interface as written here below.
+    // We want to migrate & refactor that in the future integrating the event-recordings selection in the method SwitchShowFlag of GameEvent
+    val displayedEvents = remember(onlyRecorded, state.allEvents, recordedSessionIds, legacyRecordedKeys) {
+        if (!onlyRecorded) {
+            state.allEvents
+        } else {
+            state.allEvents.filter { it.hasRecordings(recordedSessionIds, legacyRecordedKeys) }
+        }
+    }
+
     val blurBackground by animateDpAsState(
         targetValue = if (isExpanded or DialogOverlayState.isDialogOpen) 10.dp else 0.dp,
         animationSpec = tween(durationMillis = 350),
@@ -163,7 +228,7 @@ fun InputScreen(
                     }
             ) {
                 gameTopBar(
-                    state, onEvent, spaceFromLeft
+                    state, onEvent, spaceFromLeft, selectedOptions
                 )
             }
         }) { padding ->
@@ -240,9 +305,9 @@ fun InputScreen(
                     )
                 ) {
                     var showingLiveSessionCard = false
-                    if (!state.allEvents.isEmpty()) {
+                    if (!displayedEvents.isEmpty()) {
                         val sessionList =
-                            state.allEvents.filter { it.classType == AbstractSession::class.java.simpleName }
+                            displayedEvents.filter { it.classType == AbstractSession::class.java.simpleName }
                         if (!sessionList.isEmpty()) {
                             val lastSession = sessionList.first().event as AbstractSession
                             if (lastSession.startHour == lastSession.endHour) {
@@ -303,7 +368,7 @@ fun InputScreen(
                             }
                         }
                     }
-                    itemsIndexed(state.allEvents) { index, sortableGameEvent ->
+                    itemsIndexed(displayedEvents) { index, sortableGameEvent ->
                         if (!(index == 0 && showingLiveSessionCard)) {
                             Row(modifier = Modifier.fillMaxWidth()) {
                                 Spacer(modifier = Modifier.width(spaceFromLeft))
@@ -342,7 +407,7 @@ fun InputScreen(
                     item { Row(modifier = Modifier.height(spaceFromTop + spaceFromBottom * 2 + spaceFromLeft * 3)) {} }
                 }
                 EventFastScroller(
-                    events = state.allEvents, listState = listState, coroutineScope = coroutineScope
+                    events = displayedEvents, listState = listState, coroutineScope = coroutineScope
                 )
             }
         }
@@ -706,11 +771,19 @@ fun getPinPoints(state: InputState, sortableGameEvent: SortableGameEvent): List<
 
 @Composable
 fun gameTopBar(
-    state: InputState, onEvent: (GameEvent) -> Unit, spaceFromLeft: Dp
+    state: InputState,
+    onEvent: (GameEvent) -> Unit,
+    spaceFromLeft: Dp,
+    selectedOptions: SnapshotStateList<Boolean>
 ) {
-    val selectedOptions = remember {
-        mutableStateListOf(true, true, true, true)
-    }
+    // The last segment is a mode, not a type: it reads "All" while checked, then becomes the mic.
+    // Stored as "showing all", so checked = all events and unchecked = only recorded.
+    val onlyRecorded = !selectedOptions[recordedFilterIndex]
+    val context = LocalContext.current
+    val icons: List<ImageVector?> = choiceIcons + if (onlyRecorded) Icons.Default.Mic else null
+    val texts = List(choiceIcons.size) { "" } + "All"
+    val descriptions =
+        choiceDescriptions + if (onlyRecorded) "Only events with recordings" else "All events"
     val semiOpaqueBackground = MaterialTheme.colorScheme.background
     Column(
         modifier = Modifier
@@ -752,9 +825,29 @@ fun gameTopBar(
                 ) {
                     Spacer(modifier = Modifier.width(10.dp))
                     MultiChoiceButton(
-                        EventTypeEnum.getChoiceValues(), Modifier.height(50.dp), selectedOptions
-                    ) {
-                        onEvent(GameEvent.SwitchShowFlag(it))
+                        icons = icons,
+                        texts = texts,
+                        contentDescriptions = descriptions,
+                        modifier = Modifier.height(50.dp),
+                        selectedOptions = selectedOptions
+                    ) { index ->
+                        // the button already flipped the selection: for the four types checked
+                        // means "shown", for the last segment checked means "all events"
+                        val nowShown = selectedOptions[index]
+                        val message = if (index == recordedFilterIndex) {
+                            if (nowShown) {
+                                "Showing all events"
+                            } else {
+                                "Showing only events with a voice recording"
+                            }
+                        } else {
+                            val noun = choiceDescriptions[index].lowercase() + "s"
+                            if (nowShown) "Showing $noun" else "Hiding $noun"
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                        if (index != recordedFilterIndex) {
+                            onEvent(GameEvent.SwitchShowFlag(index))
+                        }
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                 }

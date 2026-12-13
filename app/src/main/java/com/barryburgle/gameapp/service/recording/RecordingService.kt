@@ -703,6 +703,27 @@ class RecordingService : Service() {
                 it.startsWith("$RECORDING_FILE_NAME${sessionId}_")
             }
 
+        /**
+         * Session ids that own at least one recording, extracted from the file names
+         * (`dg<sessionId>_yyyyMMdd_HHmmss.m4a`). One pass over the folder listing.
+         */
+        fun recordedSessionIds(recordings: List<String>): Set<Long> =
+            recordings.mapNotNullTo(HashSet()) { fileName ->
+                if (!fileName.startsWith(RECORDING_FILE_NAME)) return@mapNotNullTo null
+                fileName.drop(RECORDING_FILE_NAME.length).substringBefore('_').toLongOrNull()
+            }
+
+        /**
+         * Event keys (`session_<id>`, `set_<id>`, `date_<id>`) that the last scan associated at
+         * least one legacy recording with. Reads the cache only: no scan, no binary search.
+         * Returns an empty set when no cache exists for [folder].
+         */
+        fun legacyEventKeysWithRecordings(context: Context, folder: String): Set<String> {
+            val cache = loadLegacyRecordingsCache(context) ?: return emptySet()
+            if (cache.folder != null && cache.folder != folder) return emptySet()
+            return cache.recordingsByEvent.filterValues { it.isNotEmpty() }.keys
+        }
+
         // get the duration of a recording file
         // MediaPlayer only knows the duration of the file it has loaded. This function is used to
         // get the duration of a file that isn't playing.

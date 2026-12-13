@@ -209,7 +209,7 @@ fun RecordingsView(
                         if (filename != NO_RECORDING_AVAILABLE) {
                             Spacer(modifier = Modifier.height(5.dp))
                             LittleBodyText(
-                                text = "Path: " + currentRecording,
+                                text = "Path: " + currentRecording?.filePath,
                                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.5f)
                             )
                             Spacer(modifier = Modifier.height(5.dp))
