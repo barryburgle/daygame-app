@@ -1,6 +1,7 @@
 # Version 1.15.0 (2026-11-dd)
 **Features**
 - Know the date & pings timeline for all the leads by tapping on them ──●─
+- [Beta] Wire your folder of old sets & dates recording to the app and let it match those with past sessions & dates: the recordings will appear on past session, sets and date cards 🎤 
 - The new "Radar" central section of the app contains everything you need to know & manage to keep up with your leads 💛
 - 
 

@@ -138,7 +138,7 @@ fun RecordingsCard(
 
     GenericSettingsCard("Recordings", modifier) {
         SwitchSetting(
-            "Sync legacy recordings folder",
+            "Sync legacy recordings folder (beta)",
             state.syncLegacyRecordings,
             description = "Enable to choose a folder where you already have sets & dates recordings. Those recordings will be shown under the events as if they were recorded with the app"
         ) {
