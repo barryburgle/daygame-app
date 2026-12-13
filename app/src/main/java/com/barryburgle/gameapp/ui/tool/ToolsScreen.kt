@@ -45,10 +45,12 @@ import com.barryburgle.gameapp.service.csv.SentPingCsvService
 import com.barryburgle.gameapp.service.csv.SessionCsvService
 import com.barryburgle.gameapp.service.csv.SetCsvService
 import com.barryburgle.gameapp.service.csv.SettingCsvService
+import com.barryburgle.gameapp.service.recording.LegacyCacheDiagnostics
 import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.ui.tool.dialog.DeleteDialog
 import com.barryburgle.gameapp.ui.tool.dialog.LegacyRecordingsCacheDialog
 import com.barryburgle.gameapp.ui.tool.dialog.LegacyRecordingsCacheProgress
+import com.barryburgle.gameapp.ui.tool.dialog.LegacyRecordingsCacheResultDialog
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.utilities.BlurStatusBar
 import kotlinx.coroutines.launch
@@ -81,9 +83,9 @@ fun ToolsScreen(
     var legacyCacheProgress by remember {
         mutableStateOf<LegacyRecordingsCacheProgress?>(null)
     }
-    // The folder picker is created once here and handed down to every card that needs it.
-    // The picker does not need to know what the folder is for: the card that opens it passes
-    // a callback that receives the picked folder, so each card can update its own state/event.
+    var legacyCacheDiagnostics by remember {
+        mutableStateOf<LegacyCacheDiagnostics?>(null)
+    }
     var onFolderPicked by remember { mutableStateOf<((String) -> Unit)?>(null) }
     val folderPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -121,6 +123,7 @@ fun ToolsScreen(
     }
     val cacheLegacyRecordings: (String) -> Unit = { folder ->
         legacyCacheProgress = LegacyRecordingsCacheProgress(0, 0, 0)
+        legacyCacheDiagnostics = null
         coroutineScope.launch {
             try {
                 RecordingService.generateLegacyRecordingsCache(
@@ -128,14 +131,18 @@ fun ToolsScreen(
                     folder = folder,
                     sessions = state.allSessions,
                     sets = state.allSets,
-                    dates = state.allDates
-                ) { processed, total, cached ->
-                    legacyCacheProgress = LegacyRecordingsCacheProgress(
-                        processed = processed,
-                        total = total,
-                        cached = cached
-                    )
-                }
+                    dates = state.allDates,
+                    onDiagnostics = { diagnostics ->
+                        legacyCacheDiagnostics = diagnostics
+                    },
+                    onProgress = { processed, total, cached ->
+                        legacyCacheProgress = LegacyRecordingsCacheProgress(
+                            processed = processed,
+                            total = total,
+                            cached = cached
+                        )
+                    }
+                )
             } catch (e: Exception) {
                 Log.e("ToolsScreen", "Failed to build the legacy recordings cache", e)
             } finally {
@@ -148,6 +155,13 @@ fun ToolsScreen(
     }
     legacyCacheProgress?.let { progress ->
         LegacyRecordingsCacheDialog(progress)
+    }
+    if (legacyCacheProgress == null) {
+        legacyCacheDiagnostics?.let { diagnostics ->
+            LegacyRecordingsCacheResultDialog(diagnostics) {
+                legacyCacheDiagnostics = null
+            }
+        }
     }
     Scaffold(
         topBar = {
