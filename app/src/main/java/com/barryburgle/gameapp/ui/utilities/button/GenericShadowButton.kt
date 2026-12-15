@@ -109,7 +109,7 @@ fun GenericShadowButton(
                 scaleY = scale
             }
             .shadow(
-                elevation = 10.dp, shape = CircleShape, clip = false
+                elevation = 5.dp, shape = CircleShape, clip = true
             )
             .then(backgroundModifier), contentAlignment = Alignment.Center) {
         if (onLongClick != null) {

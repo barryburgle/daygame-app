@@ -67,7 +67,6 @@ fun IconShadowButton(
 
     val unifiedBoxModifier = boxModifier
         .defaultMinSize(minWidth = 44.dp, minHeight = 44.dp)
-        .shadow(elevation = 4.dp, shape = CircleShape, clip = false)
 
     val unifiedModifier =
         modifier
