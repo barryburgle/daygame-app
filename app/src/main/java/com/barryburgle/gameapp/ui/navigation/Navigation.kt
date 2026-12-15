@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -51,6 +52,7 @@ import com.barryburgle.gameapp.ui.tool.isNewerVersion
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 
 private val NavigationBarContentHeight = 70.dp
+private val NavigationBarShadowElevation = 4.dp
 
 @SuppressLint("ComposableDestinationInComposeScope")
 @Composable
@@ -108,6 +110,7 @@ fun Navigation(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .shadow(elevation = NavigationBarShadowElevation)
                     .background(MaterialTheme.colorScheme.primary)
                     .navigationBarsPadding()
             ) {
