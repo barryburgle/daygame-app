@@ -59,6 +59,22 @@ class ToolViewModel(
     private val _state =
         MutableStateFlow(ToolsState())
 
+    private val settingsBeingWritten = mutableMapOf<String, String>()
+
+    private fun settingText(settingId: String, fromDatabase: String, inMemory: String): String {
+        val writtenValue = settingsBeingWritten[settingId] ?: return fromDatabase
+        if (writtenValue == fromDatabase) {
+            settingsBeingWritten.remove(settingId)
+            return fromDatabase
+        }
+        return inMemory
+    }
+
+    private fun persistSetting(setting: Setting) {
+        settingsBeingWritten[setting.id] = setting.value
+        viewModelScope.launch { settingDao.insert(setting) }
+    }
+
     val _allEntitiesState: Flow<AllEntitiesState> = CombineEleven(
         abstractSessionDao.getAll(),
         leadDao.getAll(),
@@ -257,35 +273,135 @@ class ToolViewModel(
             _legacyRecordingsFolder
         ) { state, allEntitiesState, importExportSettingState, settingFilenameState, dateFilenameState, generalSettingState, liveSessionSettingState, averageLast, latestAvailable, latestPublishDate, latestChangelog, latestDownloadUrl, lastSessionsShown, lastWeeksShown, lastMonthsShown, recordingsFolder, recordingsEnabled, syncLegacyRecordings, legacyRecordingsFolder ->
             state.copy(
-                exportSessionsFileName = settingFilenameState.exportSessionsFilename,
-                importSessionsFileName = settingFilenameState.importSessionsFilename,
-                exportLeadsFileName = settingFilenameState.exportLeadsFilename,
-                importLeadsFileName = settingFilenameState.importLeadsFilename,
-                exportDatesFileName = dateFilenameState.exportDatesFilename,
-                importDatesFileName = dateFilenameState.importDatesFilename,
-                exportDatePhasesFileName = dateFilenameState.exportDatePhasesFilename,
-                importDatePhasesFileName = dateFilenameState.importDatePhasesFilename,
-                exportDateModelsFileName = dateFilenameState.exportDateModelsFilename,
-                importDateModelsFileName = dateFilenameState.importDateModelsFilename,
-                exportSetsFileName = settingFilenameState.exportSetsFilename,
-                importSetsFileName = settingFilenameState.importSetsFilename,
-                exportChallengesFileName = settingFilenameState.exportChallengesFilename,
-                importChallengesFileName = settingFilenameState.importChallengesFilename,
-                exportPinPointsFileName = settingFilenameState.exportPinPointsFilename,
-                importPinPointsFileName = settingFilenameState.importPinPointsFilename,
-                exportPingsFileName = settingFilenameState.exportPingsFilename,
-                importPingsFileName = settingFilenameState.importPingsFilename,
-                exportSentPingsFileName = settingFilenameState.exportSentPingsFilename,
-                importSentPingsFileName = settingFilenameState.importSentPingsFilename,
-                exportSettingsFileName = settingFilenameState.exportSettingsFilename,
-                importSettingsFileName = settingFilenameState.importSettingsFilename,
+                exportSessionsFileName = settingText(
+                    SettingDao.EXPORT_SESSIONS_FILE_NAME_ID,
+                    settingFilenameState.exportSessionsFilename,
+                    state.exportSessionsFileName
+                ),
+                importSessionsFileName = settingText(
+                    SettingDao.IMPORT_SESSIONS_FILE_NAME_ID,
+                    settingFilenameState.importSessionsFilename,
+                    state.importSessionsFileName
+                ),
+                exportLeadsFileName = settingText(
+                    SettingDao.EXPORT_LEADS_FILE_NAME_ID,
+                    settingFilenameState.exportLeadsFilename,
+                    state.exportLeadsFileName
+                ),
+                importLeadsFileName = settingText(
+                    SettingDao.IMPORT_LEADS_FILE_NAME_ID,
+                    settingFilenameState.importLeadsFilename,
+                    state.importLeadsFileName
+                ),
+                exportDatesFileName = settingText(
+                    SettingDao.EXPORT_DATES_FILE_NAME_ID,
+                    dateFilenameState.exportDatesFilename,
+                    state.exportDatesFileName
+                ),
+                importDatesFileName = settingText(
+                    SettingDao.IMPORT_DATES_FILE_NAME_ID,
+                    dateFilenameState.importDatesFilename,
+                    state.importDatesFileName
+                ),
+                exportDatePhasesFileName = settingText(
+                    SettingDao.EXPORT_DATE_PHASES_FILE_NAME_ID,
+                    dateFilenameState.exportDatePhasesFilename,
+                    state.exportDatePhasesFileName
+                ),
+                importDatePhasesFileName = settingText(
+                    SettingDao.IMPORT_DATE_PHASES_FILE_NAME_ID,
+                    dateFilenameState.importDatePhasesFilename,
+                    state.importDatePhasesFileName
+                ),
+                exportDateModelsFileName = settingText(
+                    SettingDao.EXPORT_DATE_MODELS_FILE_NAME_ID,
+                    dateFilenameState.exportDateModelsFilename,
+                    state.exportDateModelsFileName
+                ),
+                importDateModelsFileName = settingText(
+                    SettingDao.IMPORT_DATE_MODELS_FILE_NAME_ID,
+                    dateFilenameState.importDateModelsFilename,
+                    state.importDateModelsFileName
+                ),
+                exportSetsFileName = settingText(
+                    SettingDao.EXPORT_SETS_FILE_NAME_ID,
+                    settingFilenameState.exportSetsFilename,
+                    state.exportSetsFileName
+                ),
+                importSetsFileName = settingText(
+                    SettingDao.IMPORT_SETS_FILE_NAME_ID,
+                    settingFilenameState.importSetsFilename,
+                    state.importSetsFileName
+                ),
+                exportChallengesFileName = settingText(
+                    SettingDao.EXPORT_CHALLENGES_FILE_NAME_ID,
+                    settingFilenameState.exportChallengesFilename,
+                    state.exportChallengesFileName
+                ),
+                importChallengesFileName = settingText(
+                    SettingDao.IMPORT_CHALLENGES_FILE_NAME_ID,
+                    settingFilenameState.importChallengesFilename,
+                    state.importChallengesFileName
+                ),
+                exportPinPointsFileName = settingText(
+                    SettingDao.EXPORT_PINPOINTS_FILE_NAME_ID,
+                    settingFilenameState.exportPinPointsFilename,
+                    state.exportPinPointsFileName
+                ),
+                importPinPointsFileName = settingText(
+                    SettingDao.IMPORT_PINPOINTS_FILE_NAME_ID,
+                    settingFilenameState.importPinPointsFilename,
+                    state.importPinPointsFileName
+                ),
+                exportPingsFileName = settingText(
+                    SettingDao.EXPORT_PINGS_FILE_NAME_ID,
+                    settingFilenameState.exportPingsFilename,
+                    state.exportPingsFileName
+                ),
+                importPingsFileName = settingText(
+                    SettingDao.IMPORT_PINGS_FILE_NAME_ID,
+                    settingFilenameState.importPingsFilename,
+                    state.importPingsFileName
+                ),
+                exportSentPingsFileName = settingText(
+                    SettingDao.EXPORT_SENT_PINGS_FILE_NAME_ID,
+                    settingFilenameState.exportSentPingsFilename,
+                    state.exportSentPingsFileName
+                ),
+                importSentPingsFileName = settingText(
+                    SettingDao.IMPORT_SENT_PINGS_FILE_NAME_ID,
+                    settingFilenameState.importSentPingsFilename,
+                    state.importSentPingsFileName
+                ),
+                exportSettingsFileName = settingText(
+                    SettingDao.EXPORT_SETTINGS_FILE_NAME_ID,
+                    settingFilenameState.exportSettingsFilename,
+                    state.exportSettingsFileName
+                ),
+                importSettingsFileName = settingText(
+                    SettingDao.IMPORT_SETTINGS_FILE_NAME_ID,
+                    settingFilenameState.importSettingsFilename,
+                    state.importSettingsFileName
+                ),
                 archiveBackupFolder = generalSettingState.archiveBackupFolder.toBoolean(),
                 isCleaning = generalSettingState.isCleaning.toBoolean(),
                 themeSysFollow = generalSettingState.themeSysFollow.toBoolean(),
                 theme = generalSettingState.themeId,
-                exportFolder = importExportSettingState.exportFolder,
-                importFolder = importExportSettingState.importFolder,
-                backupFolder = generalSettingState.backupFolder,
+                exportFolder = settingText(
+                    SettingDao.EXPORT_FOLDER_ID,
+                    importExportSettingState.exportFolder,
+                    state.exportFolder
+                ),
+                importFolder = settingText(
+                    SettingDao.IMPORT_FOLDER_ID,
+                    importExportSettingState.importFolder,
+                    state.importFolder
+                ),
+                backupFolder = settingText(
+                    SettingDao.BACKUP_FOLDER_ID,
+                    generalSettingState.backupFolder,
+                    state.backupFolder
+                ),
                 notificationTime = generalSettingState.notificationTime,
                 allSessions = allEntitiesState.allSessions,
                 allLeads = allEntitiesState.allLeads,
@@ -348,7 +464,7 @@ class ToolViewModel(
                 val exportSessionsFileName = _state.value.exportSessionsFileName
                 val setting =
                     Setting(SettingDao.EXPORT_SESSIONS_FILE_NAME_ID, exportSessionsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportSessionsFileName -> {
@@ -360,7 +476,7 @@ class ToolViewModel(
                 val importSessionsFileName = _state.value.importSessionsFileName
                 val setting =
                     Setting(SettingDao.IMPORT_SESSIONS_FILE_NAME_ID, importSessionsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportLeadsFileName -> {
@@ -371,7 +487,7 @@ class ToolViewModel(
                 }
                 val exportLeadsFileName = _state.value.exportLeadsFileName
                 val setting = Setting(SettingDao.EXPORT_LEADS_FILE_NAME_ID, exportLeadsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportLeadsFileName -> {
@@ -382,7 +498,7 @@ class ToolViewModel(
                 }
                 val importLeadsFileName = _state.value.importLeadsFileName
                 val setting = Setting(SettingDao.IMPORT_LEADS_FILE_NAME_ID, importLeadsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportDatesFileName -> {
@@ -393,7 +509,7 @@ class ToolViewModel(
                 }
                 val exportDatesFileName = _state.value.exportDatesFileName
                 val setting = Setting(SettingDao.EXPORT_DATES_FILE_NAME_ID, exportDatesFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportDatesFileName -> {
@@ -404,7 +520,7 @@ class ToolViewModel(
                 }
                 val importDatesFileName = _state.value.importDatesFileName
                 val setting = Setting(SettingDao.IMPORT_DATES_FILE_NAME_ID, importDatesFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportSetsFileName -> {
@@ -415,7 +531,7 @@ class ToolViewModel(
                 }
                 val exportSetsFileName = _state.value.exportSetsFileName
                 val setting = Setting(SettingDao.EXPORT_SETS_FILE_NAME_ID, exportSetsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportSetsFileName -> {
@@ -426,7 +542,7 @@ class ToolViewModel(
                 }
                 val importSetsFileName = _state.value.importSetsFileName
                 val setting = Setting(SettingDao.IMPORT_SETS_FILE_NAME_ID, importSetsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportChallengesFileName -> {
@@ -438,7 +554,7 @@ class ToolViewModel(
                 val exportChallengesFileName = _state.value.exportChallengesFileName
                 val setting =
                     Setting(SettingDao.EXPORT_CHALLENGES_FILE_NAME_ID, exportChallengesFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportChallengesFileName -> {
@@ -450,7 +566,7 @@ class ToolViewModel(
                 val importChallengesFileName = _state.value.importChallengesFileName
                 val setting =
                     Setting(SettingDao.IMPORT_CHALLENGES_FILE_NAME_ID, importChallengesFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportPinPointsFileName -> {
@@ -462,7 +578,7 @@ class ToolViewModel(
                 val exportPinPointsFileName = _state.value.exportPinPointsFileName
                 val setting =
                     Setting(SettingDao.EXPORT_PINPOINTS_FILE_NAME_ID, exportPinPointsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportPinPointsFileName -> {
@@ -474,7 +590,7 @@ class ToolViewModel(
                 val importPinPointsFileName = _state.value.importPinPointsFileName
                 val setting =
                     Setting(SettingDao.IMPORT_PINPOINTS_FILE_NAME_ID, importPinPointsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportPingsFileName -> {
@@ -486,7 +602,7 @@ class ToolViewModel(
                 val exportPingsFileName = _state.value.exportPingsFileName
                 val setting =
                     Setting(SettingDao.EXPORT_PINGS_FILE_NAME_ID, exportPingsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportSentPingsFileName -> {
@@ -498,7 +614,7 @@ class ToolViewModel(
                 val exportSentPingsFileName = _state.value.exportSentPingsFileName
                 val setting =
                     Setting(SettingDao.EXPORT_SENT_PINGS_FILE_NAME_ID, exportSentPingsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportPingsFileName -> {
@@ -510,7 +626,7 @@ class ToolViewModel(
                 val importPingsFileName = _state.value.importPingsFileName
                 val setting =
                     Setting(SettingDao.IMPORT_PINGS_FILE_NAME_ID, importPingsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportDatePhasesFileName -> {
@@ -522,7 +638,7 @@ class ToolViewModel(
                 val exportDatePhasesFileName = _state.value.exportDatePhasesFileName
                 val setting =
                     Setting(SettingDao.EXPORT_DATE_PHASES_FILE_NAME_ID, exportDatePhasesFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportDatePhasesFileName -> {
@@ -534,7 +650,7 @@ class ToolViewModel(
                 val importDatePhasesFileName = _state.value.importDatePhasesFileName
                 val setting =
                     Setting(SettingDao.IMPORT_DATE_PHASES_FILE_NAME_ID, importDatePhasesFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportDateModelsFileName -> {
@@ -546,7 +662,7 @@ class ToolViewModel(
                 val exportDateModelsFileName = _state.value.exportDateModelsFileName
                 val setting =
                     Setting(SettingDao.EXPORT_DATE_MODELS_FILE_NAME_ID, exportDateModelsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportDateModelsFileName -> {
@@ -558,7 +674,7 @@ class ToolViewModel(
                 val importDateModelsFileName = _state.value.importDateModelsFileName
                 val setting =
                     Setting(SettingDao.IMPORT_DATE_MODELS_FILE_NAME_ID, importDateModelsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportSettingsFileName -> {
@@ -570,7 +686,7 @@ class ToolViewModel(
                 val exportSettingsFileName = _state.value.exportSettingsFileName
                 val setting =
                     Setting(SettingDao.EXPORT_SETTINGS_FILE_NAME_ID, exportSettingsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportSentPingsFileName -> {
@@ -582,7 +698,7 @@ class ToolViewModel(
                 val importSentPingsFileName = _state.value.importSentPingsFileName
                 val setting =
                     Setting(SettingDao.IMPORT_SENT_PINGS_FILE_NAME_ID, importSentPingsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportSettingsFileName -> {
@@ -594,7 +710,7 @@ class ToolViewModel(
                 val importSettingsFileName = _state.value.importSettingsFileName
                 val setting =
                     Setting(SettingDao.IMPORT_SETTINGS_FILE_NAME_ID, importSettingsFileName)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportFolder -> {
@@ -605,7 +721,7 @@ class ToolViewModel(
                 }
                 val exportFolder = _state.value.exportFolder
                 val setting = Setting(SettingDao.EXPORT_FOLDER_ID, exportFolder)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportFolder -> {
@@ -616,7 +732,7 @@ class ToolViewModel(
                 }
                 val importFolder = _state.value.importFolder
                 val setting = Setting(SettingDao.IMPORT_FOLDER_ID, importFolder)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetBackupFolder -> {
@@ -627,7 +743,7 @@ class ToolViewModel(
                 }
                 val backupFolder = _state.value.backupFolder
                 val setting = Setting(SettingDao.BACKUP_FOLDER_ID, backupFolder)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchRecordingsEnabled -> {
@@ -795,7 +911,10 @@ class ToolViewModel(
                     )
                 }
                 val allSettings = _state.value.allSettings
-                viewModelScope.launch { settingDao.batchInsert(allSettings) }
+                viewModelScope.launch {
+                    settingDao.batchInsert(allSettings)
+                    settingsBeingWritten.clear()
+                }
             }
 
             is ToolEvent.SetLastSessionAverageQuantity -> {
@@ -813,7 +932,7 @@ class ToolViewModel(
                     SettingDao.LAST_SESSION_AVERAGE_QUANTITY_ID,
                     lastSessionAverageQuantity.toString()
                 )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetLastSessionsShown -> {
@@ -827,7 +946,7 @@ class ToolViewModel(
                     SettingDao.LAST_SESSIONS_SHOWN_ID,
                     lastSessionsShown.toString()
                 )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetLastWeeksShown -> {
@@ -841,7 +960,7 @@ class ToolViewModel(
                     SettingDao.LAST_WEEKS_SHOWN_ID,
                     lastWeeksShown.toString()
                 )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetLastMonthsShown -> {
@@ -855,7 +974,7 @@ class ToolViewModel(
                     SettingDao.LAST_MONTHS_SHOWN_ID,
                     lastMonthsShown.toString()
                 )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetNotificationTime -> {
@@ -866,7 +985,7 @@ class ToolViewModel(
                 }
                 val notificationTime = _state.value.notificationTime
                 val setting = Setting(SettingDao.NOTIFICATION_TIME_ID, notificationTime)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetExportHeader -> {
@@ -877,7 +996,7 @@ class ToolViewModel(
                 }
                 val exportHeader = _state.value.exportHeader
                 val setting = Setting(SettingDao.EXPORT_HEADER_ID, exportHeader.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetImportHeader -> {
@@ -888,7 +1007,7 @@ class ToolViewModel(
                 }
                 val importHeader = _state.value.importHeader
                 val setting = Setting(SettingDao.IMPORT_HEADER_ID, importHeader.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchBackupBeforeUpdate -> {
@@ -907,7 +1026,7 @@ class ToolViewModel(
                 }
                 val backupActive = _state.value.backupActive
                 val setting = Setting(SettingDao.BACKUP_ACTIVE_ID, backupActive.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetLastBackup -> {
@@ -918,7 +1037,7 @@ class ToolViewModel(
                 }
                 val lastBackup = _state.value.lastBackup
                 val setting = Setting(SettingDao.BACKUP_NUMBER_ID, lastBackup.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchShowChangelog -> {
@@ -945,7 +1064,7 @@ class ToolViewModel(
                 }
                 val generateiDate = _state.value.generateiDate
                 val setting = Setting(SettingDao.GENERATE_IDATE_ID, generateiDate.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchPinPointInteractions -> {
@@ -957,7 +1076,7 @@ class ToolViewModel(
                 val pinPointInteractions = _state.value.pinPointInteractions
                 val setting =
                     Setting(SettingDao.PINPOINT_INTERACTIONS_ID, pinPointInteractions.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchFollowCount -> {
@@ -968,7 +1087,7 @@ class ToolViewModel(
                 }
                 val followCount = _state.value.followCount
                 val setting = Setting(SettingDao.FOLLOW_COUNT_ID, followCount.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchSuggestLeadsNationality -> {
@@ -982,7 +1101,7 @@ class ToolViewModel(
                     SettingDao.SUGGEST_LEADS_NATIONALITY_ID,
                     suggestLeadsNationality.toString()
                 )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetShownNationalities -> {
@@ -996,7 +1115,7 @@ class ToolViewModel(
                     SettingDao.SHOWN_NATIONALITIES_ID,
                     shownNationalities.toString()
                 )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchArchiveBackupFolder -> {
@@ -1008,7 +1127,7 @@ class ToolViewModel(
                 val archiveBackupFolder = _state.value.archiveBackupFolder
                 val setting =
                     Setting(SettingDao.ARCHIVE_BACKUP_FOLDER_ID, archiveBackupFolder.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchDeleteSessions -> {
@@ -1108,7 +1227,7 @@ class ToolViewModel(
                 val isCleaning = _state.value.isCleaning
                 val setting =
                     Setting(SettingDao.IS_CLEANING_ID, isCleaning.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchThemeSysFollow -> {
@@ -1120,7 +1239,7 @@ class ToolViewModel(
                 val themeSysFollow = _state.value.themeSysFollow
                 val setting =
                     Setting(SettingDao.THEME_SYS_FOLLOW_ID, themeSysFollow.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchSimplePlusOneReport -> {
@@ -1132,7 +1251,7 @@ class ToolViewModel(
                 val simplePlusOneReport = _state.value.simplePlusOneReport
                 val setting =
                     Setting(SettingDao.SIMPLE_PLUS_ONE_REPORT_ID, simplePlusOneReport.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchNeverShareLeadInfo -> {
@@ -1144,7 +1263,7 @@ class ToolViewModel(
                 val neverShareLeadInfo = _state.value.neverShareLeadInfo
                 val setting =
                     Setting(SettingDao.NEVER_SHARE_LEAD_INFO_ID, neverShareLeadInfo.toString())
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchCopyReportOnClipboard -> {
@@ -1159,7 +1278,7 @@ class ToolViewModel(
                         SettingDao.COPY_REPORT_ON_CLIPBOARD_ID,
                         copyReportOnClipboard.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchShowCurrentWeekSummary -> {
@@ -1174,7 +1293,7 @@ class ToolViewModel(
                         SettingDao.SHOW_CURRENT_WEEK_SUMMARY_ID,
                         showCurrentWeekSummary.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchShowCurrentMonthSummary -> {
@@ -1189,7 +1308,7 @@ class ToolViewModel(
                         SettingDao.SHOW_CURRENT_MONTH_SUMMARY_ID,
                         showCurrentMonthSummary.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchShowCurrentChallengeSummary -> {
@@ -1204,7 +1323,7 @@ class ToolViewModel(
                         SettingDao.SHOW_CURRENT_CHALLENGE_SUMMARY_ID,
                         showCurrentChallengeSummary.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetIncrementChallengeGoal -> {
@@ -1222,7 +1341,7 @@ class ToolViewModel(
                     SettingDao.INCREMENT_CHALLENGE_GOAL_ID,
                     incrementChallengeGoal.toString()
                 )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetDefaultChallengeGoal -> {
@@ -1240,7 +1359,7 @@ class ToolViewModel(
                     SettingDao.DEFAULT_CHALLENGE_GOAL_ID,
                     defaultSetsChallengeGoal.toString()
                 )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetTheme -> {
@@ -1251,7 +1370,7 @@ class ToolViewModel(
                 }
                 val setting =
                     Setting(SettingDao.THEME_ID, _state.value.theme)
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetDeleteConfirmationPrompt -> {
@@ -1327,7 +1446,7 @@ class ToolViewModel(
                         SettingDao.LIVE_SESSION_NOTIFICATION_ENABLED_ID,
                         liveSessionNotificationEnabled.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchLiveSessionSittingReminder -> {
@@ -1343,7 +1462,7 @@ class ToolViewModel(
                         SettingDao.LIVE_SESSION_SITTING_REMINDER_ENABLED_ID,
                         liveSessionSittingReminderEnabled.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetLiveSessionSittingReminderInterval -> {
@@ -1359,7 +1478,7 @@ class ToolViewModel(
                         SettingDao.LIVE_SESSION_SITTING_REMINDER_INTERVAL_ID,
                         liveSessionSittingReminderInterval.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchWriteHerReminder -> {
@@ -1375,7 +1494,7 @@ class ToolViewModel(
                         SettingDao.WRITE_HER_REMINDER_ENABLED_ID,
                         writeHerAfterReminderEnabled.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetWriteHerReminderInterval -> {
@@ -1391,7 +1510,7 @@ class ToolViewModel(
                         SettingDao.WRITE_HER_REMINDER_INTERVAL_ID,
                         writeHerReminderInterval.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchLiveSessionShare -> {
@@ -1406,7 +1525,7 @@ class ToolViewModel(
                         SettingDao.LIVE_SESSION_SHARE_ENABLED_ID,
                         liveSessionShareEnabled.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchShowStickingPointsInLiveSessionNotification -> {
@@ -1422,7 +1541,7 @@ class ToolViewModel(
                         SettingDao.SHOW_STICKING_POINTS_IN_LIVE_SESSION_NOTIFICATION_ID,
                         showStickingPointsInNotificationEnabled.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetPullOClockReminderInterval -> {
@@ -1438,7 +1557,7 @@ class ToolViewModel(
                         SettingDao.PULL_O_CLOCK_REMINDER_INTERVAL_ID,
                         pullOClockReminderInterval.toString()
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SetAudioRecordingQuality -> {
@@ -1455,7 +1574,7 @@ class ToolViewModel(
                         SettingDao.AUDIO_RECORDING_QUALITY_ID,
                         audioRecordingQuality
                     )
-                viewModelScope.launch { settingDao.insert(setting) }
+                persistSetting(setting)
             }
 
             is ToolEvent.SwitchTriggerPullOClockWithRecordings -> {

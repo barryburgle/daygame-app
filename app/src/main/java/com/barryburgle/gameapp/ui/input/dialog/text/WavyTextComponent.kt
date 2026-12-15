@@ -10,7 +10,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
@@ -46,8 +44,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.ui.input.card.DeleteConfirmationDialog
 import com.barryburgle.gameapp.ui.utilities.button.LittleIconButton
@@ -81,8 +81,6 @@ fun WavyTextComponent(
         )
     }
 
-    val scrollState = rememberScrollState()
-
     val validContent = !value.isBlank()
     val onPrimaryColor: Color = MaterialTheme.colorScheme.onPrimary
     val onBackgroundColor: Color = MaterialTheme.colorScheme.onBackground
@@ -109,6 +107,18 @@ fun WavyTextComponent(
 
     val endPaddingForActions = if (hasActions) 80.dp else 0.dp
 
+    var textFieldValue by remember { mutableStateOf(TextFieldValue(text = value)) }
+    var lastValue by remember { mutableStateOf(value) }
+    if (value != lastValue) {
+        lastValue = value
+        if (value != textFieldValue.text) {
+            textFieldValue = textFieldValue.copy(
+                text = value,
+                selection = TextRange(value.length)
+            )
+        }
+    }
+
     Box(
         modifier = modifier
             .graphicsLayer {
@@ -122,8 +132,11 @@ fun WavyTextComponent(
             .background(containerColor)
     ) {
         TextField(
-            value = value,
-            onValueChange = { onValueChange(it) },
+            value = textFieldValue,
+            onValueChange = {
+                textFieldValue = it
+                onValueChange(it.text)
+            },
             placeholder = {
                 if (value.isEmpty()) {
                     WavyPlaceholder(text = "Type here your " + placeholder)
@@ -149,13 +162,6 @@ fun WavyTextComponent(
                 .fillMaxWidth()
                 .fillMaxHeight()
                 .padding(end = endPaddingForActions)
-                .then(
-                    if (singleLine) {
-                        Modifier.horizontalScroll(scrollState)
-                    } else {
-                        Modifier
-                    }
-                )
         )
         if (hasActions) {
             Box(
