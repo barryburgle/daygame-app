@@ -104,7 +104,8 @@ fun SetBody(
             recordingsEnabled = recordingsEnabled,
             onEvent = onEvent,
             eventType = EventTypeEnum.SET.getField(),
-            eventId = set.id
+            eventId = set.id,
+            recordingDate = set.startHour
         )
     }
 }

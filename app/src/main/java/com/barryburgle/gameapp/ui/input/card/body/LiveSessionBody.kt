@@ -142,6 +142,7 @@ fun LiveSessionBody(
         onEvent = onEvent,
         showWhenEmpty = true,
         eventType = EventTypeEnum.SESSION.getField(),
-        eventId = abstractSession.id
+        eventId = abstractSession.id,
+        recordingDate = abstractSession.startHour
     )
 }

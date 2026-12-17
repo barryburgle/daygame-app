@@ -132,7 +132,8 @@ fun SessionBody(
             recordingsEnabled = recordingsEnabled,
             onEvent = onEvent,
             eventType = EventTypeEnum.SESSION.getField(),
-            eventId = abstractSession.id
+            eventId = abstractSession.id,
+            recordingDate = abstractSession.startHour
         )
     }
 }

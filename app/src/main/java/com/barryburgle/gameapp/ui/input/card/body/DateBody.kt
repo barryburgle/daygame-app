@@ -130,7 +130,8 @@ fun DateBody(
             recordingsEnabled = recordingsEnabled,
             onEvent = onEvent,
             eventType = EventTypeEnum.DATE.getField(),
-            eventId = date.id
+            eventId = date.id,
+            recordingDate = date.startHour
         )
     }
 }
