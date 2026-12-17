@@ -16,6 +16,7 @@ import com.barryburgle.gameapp.dao.lead.LeadDao
 import com.barryburgle.gameapp.dao.ping.PingDao
 import com.barryburgle.gameapp.dao.ping.SentPingDao
 import com.barryburgle.gameapp.dao.pinpoint.PinPointDao
+import com.barryburgle.gameapp.dao.recording.RecordingReviewDao
 import com.barryburgle.gameapp.dao.session.AbstractSessionDao
 import com.barryburgle.gameapp.dao.session.AggregatedSessionsDao
 import com.barryburgle.gameapp.dao.set.SetDao
@@ -27,6 +28,7 @@ import com.barryburgle.gameapp.model.date.DatePhase
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
@@ -44,12 +46,13 @@ import com.barryburgle.gameapp.model.setting.Setting
         Ping::class,
         SentPing::class,
         DateModel::class,
-        DatePhase::class
+        DatePhase::class,
+        RecordingReview::class
     ],
-    version = 9
+    version = 10
 )
 @TypeConverters(Converters::class)
-abstract class GameAppDatabase : RoomDatabase() {
+abstract class DaygameAppDatabase : RoomDatabase() {
     abstract val abstractSessionDao: AbstractSessionDao
     abstract val aggregatedSessionsDao: AggregatedSessionsDao
     abstract val aggregatedDatesDao: AggregatedDatesDao
@@ -63,10 +66,11 @@ abstract class GameAppDatabase : RoomDatabase() {
     abstract val pinPointDao: PinPointDao
     abstract val dateModelDao: DateModelDao
     abstract val datePhaseDao: DatePhaseDao
+    abstract val recordingReviewDao: RecordingReviewDao
 
     companion object {
         private const val DATABASE_NAME = "game_app_db"
-        private var INSTANCE: GameAppDatabase? = null
+        private var INSTANCE: DaygameAppDatabase? = null
 
         val MIGRATION_1_2: Migration = object : Migration(1, 2) {
             override fun migrate(database: SupportSQLiteDatabase) {
@@ -146,12 +150,20 @@ abstract class GameAppDatabase : RoomDatabase() {
             }
         }
 
-        fun getInstance(context: Context): GameAppDatabase? {
+        val MIGRATION_9_10: Migration = object : Migration(9, 10) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recording_review` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `event_type` TEXT NOT NULL,`event_id` INTEGER,`recording_path` TEXT,`recording_date` TEXT,`body` TEXT)"
+                )
+            }
+        }
+
+        fun getInstance(context: Context): DaygameAppDatabase? {
             if (INSTANCE == null) {
-                synchronized(GameAppDatabase::class) {
+                synchronized(DaygameAppDatabase::class) {
                     INSTANCE = Room.databaseBuilder(
                         context.applicationContext,
-                        GameAppDatabase::class.java, DATABASE_NAME
+                        DaygameAppDatabase::class.java, DATABASE_NAME
                     ).addMigrations(MIGRATION_1_2)
                         .addMigrations(MIGRATION_2_3)
                         .addMigrations(MIGRATION_3_4)
@@ -160,6 +172,7 @@ abstract class GameAppDatabase : RoomDatabase() {
                         .addMigrations(MIGRATION_6_7)
                         .addMigrations(MIGRATION_7_8)
                         .addMigrations(MIGRATION_8_9)
+                        .addMigrations(MIGRATION_9_10)
                         .build()
                 }
             }

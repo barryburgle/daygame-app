@@ -16,7 +16,7 @@ import com.barryburgle.gameapp.R
 import com.barryburgle.gameapp.dao.pinpoint.PinPointDao
 import com.barryburgle.gameapp.dao.session.AbstractSessionDao
 import com.barryburgle.gameapp.dao.setting.SettingDao
-import com.barryburgle.gameapp.database.GameAppDatabase
+import com.barryburgle.gameapp.database.DaygameAppDatabase
 import com.barryburgle.gameapp.model.enums.EventTypeEnum
 import com.barryburgle.gameapp.model.pinpoint.PinPointTypeEnum
 import com.barryburgle.gameapp.model.session.PinPoint
@@ -321,7 +321,7 @@ class PersistentNotificationService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         updateServiceState(intent)
-        val database = GameAppDatabase.getInstance(applicationContext)
+        val database = DaygameAppDatabase.getInstance(applicationContext)
         val abstractSessionDao = database!!.abstractSessionDao
         val pinPointDao = database!!.pinPointDao
         val settingDao = database!!.settingDao

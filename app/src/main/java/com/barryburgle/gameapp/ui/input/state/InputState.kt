@@ -16,7 +16,9 @@ import com.barryburgle.gameapp.model.game.SortableGameEvent
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.recording.RecordingState
+import com.barryburgle.gameapp.ui.input.ActiveRecordingReviewSession
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
@@ -152,6 +154,8 @@ data class InputState(
     var legacyRecordingsFolder: String = SettingDao.DEFAULT_LEGACY_RECORDINGS_FOLDER,
     val recordingState: RecordingState = RecordingState(),
     val recordings: List<String> = emptyList(),
+    val activeRecordingReviewSession: ActiveRecordingReviewSession? = null,
+    val activeRecordingReview: RecordingReview? = null,
     val showDateMetronomeDialog: Boolean = false,
     val showDateModelDialog: Boolean = false,
     val showDatePhaseDialog: Boolean = false,

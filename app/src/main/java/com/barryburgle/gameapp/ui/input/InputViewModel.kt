@@ -18,11 +18,13 @@ import com.barryburgle.gameapp.dao.lead.LeadDao
 import com.barryburgle.gameapp.dao.ping.PingDao
 import com.barryburgle.gameapp.dao.ping.SentPingDao
 import com.barryburgle.gameapp.dao.pinpoint.PinPointDao
+import com.barryburgle.gameapp.dao.recording.RecordingReviewDao
 import com.barryburgle.gameapp.dao.session.AbstractSessionDao
 import com.barryburgle.gameapp.dao.session.AggregatedSessionsDao
 import com.barryburgle.gameapp.dao.set.SetDao
 import com.barryburgle.gameapp.dao.setting.SettingDao
 import com.barryburgle.gameapp.event.GameEvent
+import com.barryburgle.gameapp.event.RecordingReviewEvent
 import com.barryburgle.gameapp.model.challenge.AchievedChallenge
 import com.barryburgle.gameapp.model.date.Date
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
@@ -36,6 +38,7 @@ import com.barryburgle.gameapp.model.enums.SessionSortType
 import com.barryburgle.gameapp.model.enums.SetSortType
 import com.barryburgle.gameapp.model.game.SortableGameEvent
 import com.barryburgle.gameapp.model.pinpoint.PinPointTypeEnum
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
@@ -46,6 +49,7 @@ import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.service.batch.BatchSessionService
 import com.barryburgle.gameapp.service.challenge.ChallengeService
 import com.barryburgle.gameapp.service.date.DateService
+import com.barryburgle.gameapp.service.recording.RecordingReviewService
 import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.service.set.SetService
 import com.barryburgle.gameapp.ui.CombineEighteen
@@ -77,6 +81,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -98,6 +104,7 @@ class InputViewModel(
     private val pinPointDao: PinPointDao,
     private val dateModelDao: DateModelDao,
     private val datePhaseDao: DatePhaseDao,
+    private val recordingReviewDao: RecordingReviewDao,
     private val aggregatedSessionsDao: AggregatedSessionsDao,
     private val aggregatedDatesDao: AggregatedDatesDao,
 ) : ViewModel() {
@@ -1986,6 +1993,167 @@ class InputViewModel(
                             ).description + nextPhaseHint
                         )
                     }
+                }
+            }
+
+            is RecordingReviewEvent.OpenRecordingReviewPlayer -> {
+                val session = ActiveRecordingReviewSession(
+                    eventType = event.eventType,
+                    eventId = event.eventId,
+                    recordingPath = event.recordingPath,
+                    recordingDate = event.recordingDate,
+                    isCollapsed = false,
+                    isNoteDialogOpen = false,
+                    notePositionMs = event.initialPositionMs
+                )
+                val draftReview = RecordingReview(
+                    eventType = event.eventType,
+                    eventId = event.eventId,
+                    recordingPath = event.recordingPath,
+                    recordingDate = event.recordingDate,
+                    body = ""
+                )
+                _state.update {
+                    it.copy(
+                        activeRecordingReviewSession = session,
+                        activeRecordingReview = draftReview
+                    )
+                }
+                viewModelScope.launch {
+                    val persisted = recordingReviewDao.getByKey(
+                        event.eventType,
+                        event.eventId,
+                        event.recordingPath
+                    ) ?: return@launch
+                    _state.update { current ->
+                        val active = current.activeRecordingReviewSession
+                        val activeReview = current.activeRecordingReview
+                        val sameSession = active != null &&
+                                active.eventType == event.eventType &&
+                                active.eventId == event.eventId &&
+                                active.recordingPath == event.recordingPath
+                        if (sameSession && activeReview?.body.isNullOrEmpty()) {
+                            current.copy(activeRecordingReview = persisted)
+                        } else {
+                            current
+                        }
+                    }
+                }
+            }
+
+            is RecordingReviewEvent.CloseRecordingReviewPlayer -> {
+                _state.update {
+                    it.copy(
+                        activeRecordingReviewSession = null,
+                        activeRecordingReview = null
+                    )
+                }
+            }
+
+            is RecordingReviewEvent.SetRecordingReviewCollapsed -> {
+                _state.update { current ->
+                    current.copy(
+                        activeRecordingReviewSession = current.activeRecordingReviewSession?.copy(
+                            isCollapsed = event.collapsed
+                        )
+                    )
+                }
+            }
+
+            is RecordingReviewEvent.OpenAddRecordingNoteDialog -> {
+                _state.update { current ->
+                    current.copy(
+                        activeRecordingReviewSession = current.activeRecordingReviewSession?.copy(
+                            isNoteDialogOpen = true,
+                            notePositionMs = event.positionMs
+                        )
+                    )
+                }
+            }
+
+            is RecordingReviewEvent.DismissAddRecordingNoteDialog -> {
+                _state.update { current ->
+                    current.copy(
+                        activeRecordingReviewSession = current.activeRecordingReviewSession?.copy(
+                            isNoteDialogOpen = false
+                        )
+                    )
+                }
+            }
+
+            is RecordingReviewEvent.SaveRecordingNote -> {
+                val current = _state.value
+                val session = current.activeRecordingReviewSession
+                if (session != null) {
+                    val existing = current.activeRecordingReview ?: RecordingReview(
+                        eventType = session.eventType,
+                        eventId = session.eventId,
+                        recordingPath = session.recordingPath,
+                        recordingDate = session.recordingDate,
+                        body = ""
+                    )
+                    val updatedBody = RecordingReviewService.appendNoteToBody(
+                        existingBody = existing.body.orEmpty(),
+                        positionMs = event.positionMs,
+                        isPositive = event.isPositive,
+                        noteText = event.noteText
+                    )
+                    val updatedReview = existing.copy(body = updatedBody)
+                    _state.update {
+                        it.copy(
+                            activeRecordingReviewSession = session.copy(isNoteDialogOpen = false),
+                            activeRecordingReview = updatedReview
+                        )
+                    }
+                    persistRecordingReview(updatedReview)
+                }
+            }
+
+            is RecordingReviewEvent.UpdateRecordingReviewBody -> {
+                val current = _state.value
+                val session = current.activeRecordingReviewSession
+                if (session != null) {
+                    val existing = current.activeRecordingReview ?: RecordingReview(
+                        eventType = session.eventType,
+                        eventId = session.eventId,
+                        recordingPath = session.recordingPath,
+                        recordingDate = session.recordingDate,
+                        body = event.body
+                    )
+                    val updatedReview = existing.copy(body = event.body)
+                    _state.update {
+                        it.copy(activeRecordingReview = updatedReview)
+                    }
+                    persistRecordingReview(updatedReview)
+                }
+            }
+
+            is RecordingReviewEvent.SeekRecordingReviewTo -> {
+                _state.update { current ->
+                    current.copy(
+                        activeRecordingReviewSession = current.activeRecordingReviewSession?.copy(
+                            notePositionMs = event.positionMs
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private val recordingReviewSaveMutex = Mutex()
+
+    private fun persistRecordingReview(review: RecordingReview) {
+        viewModelScope.launch {
+            recordingReviewSaveMutex.withLock {
+                val existing = recordingReviewDao.getByKey(
+                    review.eventType,
+                    review.eventId,
+                    review.recordingPath
+                )
+                if (existing == null) {
+                    recordingReviewDao.insert(review.copy(id = 0))
+                } else {
+                    recordingReviewDao.update(review.copy(id = existing.id))
                 }
             }
         }

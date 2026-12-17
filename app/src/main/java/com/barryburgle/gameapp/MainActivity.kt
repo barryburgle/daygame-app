@@ -36,7 +36,7 @@ import androidx.lifecycle.lifecycleScope
 import com.barryburgle.gameapp.api.RetrofitInstance
 import com.barryburgle.gameapp.api.response.github.GithubLatestResponse
 import com.barryburgle.gameapp.dao.setting.SettingDao
-import com.barryburgle.gameapp.database.GameAppDatabase
+import com.barryburgle.gameapp.database.DaygameAppDatabase
 import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.model.setting.Setting
 import com.barryburgle.gameapp.service.notification.NotificationService
@@ -59,7 +59,7 @@ import java.io.IOException
 class MainActivity : ComponentActivity() {
 
     private val db by lazy {
-        GameAppDatabase.getInstance(applicationContext)
+        DaygameAppDatabase.getInstance(applicationContext)
     }
 
     private val inputViewModel by viewModels<InputViewModel>(factoryProducer = {
@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
                         it.pinPointDao,
                         it.dateModelDao,
                         it.datePhaseDao,
+                        it.recordingReviewDao,
                         it.aggregatedSessionsDao,
                         it.aggregatedDatesDao
                     )
