@@ -3,18 +3,7 @@ package com.barryburgle.gameapp.ui.utilities
 // TODO: deleteEventConfirmationDialog and liveSessionPulsingColor are generic pieces that happen to
 //  live in EventCard.kt / InputScreen.kt - cleaner would be to move them under ui/utilities/ so a
 //  utility doesn't import from a screen or a card
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Canvas
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,19 +14,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.RotateLeft
-import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,13 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.model.recording.RecordingState
@@ -75,7 +53,6 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
-import kotlin.math.sin
 
 @Composable
 @Preview
@@ -83,11 +60,11 @@ fun RecordingsView(
     recordingState: RecordingState = RecordingState(),
     recordings: List<EventRecording> = emptyList(),
     recordingsEnabled: Boolean = false,
-    onTapPlaybackPlay: (String) -> Unit = {},
     onTapPlaybackPause: () -> Unit = {},
     onTapRecordingDelete: (String) -> Unit = {},
-    onSetPlaybackPosition: (Int) -> Unit = {}
+    onOpenReview: (EventRecording) -> Unit = {}
 ) {
+    val context = LocalContext.current
     val NO_RECORDING_AVAILABLE = "No recordings available"
     if (!recordingsEnabled) return
     var pendingDeletion by remember { mutableStateOf<PendingDeletionState?>(null) }
@@ -191,7 +168,17 @@ fun RecordingsView(
                     .weight(1f)
                     .clip(RoundedCornerShape(20.dp))
                     .background(entryBackground())
-                    .clickable { dropdownExpanded = true }
+                    .clickable {
+                        if (currentRecording != null) {
+                            onOpenReview(currentRecording)
+                        } else {
+                            Toast.makeText(
+                                context,
+                                "No recordings to be played!",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
                     .padding(10.dp),
                 contentAlignment = Alignment.Center) {
                 Row(
@@ -213,7 +200,7 @@ fun RecordingsView(
                                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.5f)
                             )
                             Spacer(modifier = Modifier.height(5.dp))
-                            WavyPlaceholder("Tap to select recordings")
+                            WavyPlaceholder("Tap to play and take notes")
                         }
                     }
                 }
@@ -262,15 +249,10 @@ fun RecordingsView(
                 ) {
                     IconShadowButton(
                         onClick = {
-                            if (isThisPlaying) {
-                                onTapPlaybackPause()
-                            } else {
-                                if (localProgress >= 1f) localProgress = 0f
-                                onTapPlaybackPlay(currentRecording.filePath)
-                            }
+                            dropdownExpanded = true
                         },
-                        imageVector = if (isThisPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = "Play/Pause",
+                        imageVector = Icons.Default.FormatListNumbered,
+                        contentDescription = "List recordings",
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     IconShadowButton(
@@ -351,9 +333,6 @@ private fun RecordingMainInfo(
         }
     }
 }
-
-
-
 
 
 @Composable

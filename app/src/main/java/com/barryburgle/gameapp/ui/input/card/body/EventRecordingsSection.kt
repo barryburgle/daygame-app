@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.event.GameEvent
+import com.barryburgle.gameapp.event.RecordingReviewEvent
 import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
@@ -30,7 +31,10 @@ fun EventRecordingsSection(
     recordings: List<EventRecording>,
     recordingsEnabled: Boolean,
     onEvent: (GameEvent) -> Unit,
-    showWhenEmpty: Boolean = false
+    showWhenEmpty: Boolean = false,
+    eventType: String = "set",
+    eventId: Long? = null,
+    recordingDate: String = ""
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -59,10 +63,18 @@ fun EventRecordingsSection(
             recordingState = recordingState,
             recordings = visibleRecordings,
             recordingsEnabled = true,
-            onTapPlaybackPlay = { onEvent(GameEvent.TapPlaybackPlay(it)) },
             onTapPlaybackPause = { onEvent(GameEvent.TapPlaybackPause) },
             onTapRecordingDelete = { onEvent(GameEvent.TapRecordingDelete(it)) },
-            onSetPlaybackPosition = { onEvent(GameEvent.SetPlaybackPosition(it)) }
+            onOpenReview = { rec ->
+                onEvent(
+                    RecordingReviewEvent.OpenRecordingReviewPlayer(
+                        eventType = eventType,
+                        eventId = eventId,
+                        recordingPath = rec.filePath,
+                        recordingDate = recordingDate
+                    )
+                )
+            }
         )
     }
 }
