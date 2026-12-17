@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.barryburgle.gameapp.service.recording.RecordingNoteMarker
 import com.barryburgle.gameapp.ui.utilities.text.title.MediumTitleText
 
 @Composable
@@ -24,10 +25,12 @@ fun RecordingPlayerInterface(
     effectiveDurationMs: Int,
     animatedProgress: Float,
     isThisPlaying: Boolean,
-    fileName: String
+    modifier: Modifier = Modifier,
+    markers: List<RecordingNoteMarker> = emptyList(),
+    onMarkerClick: (RecordingNoteMarker) -> Unit = {}
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(5.dp)
     ) {
@@ -37,10 +40,11 @@ fun RecordingPlayerInterface(
             onValueChangeFinished = sliderOnValueChangeFinished,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(26.dp)
                 .padding(horizontal = 12.dp),
             currentMs = currentPositionMs,
-            totalDurationMs = effectiveDurationMs
+            totalDurationMs = effectiveDurationMs,
+            markers = markers,
+            onMarkerClick = onMarkerClick
         )
         Spacer(modifier = Modifier.height(6.dp))
         Row(
