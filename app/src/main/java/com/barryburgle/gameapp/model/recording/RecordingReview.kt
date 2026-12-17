@@ -6,7 +6,7 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "recording_review")
 data class RecordingReview(
-    @PrimaryKey(autoGenerate = true) val id: Long?,
+    @PrimaryKey(autoGenerate = true) var id: Long = 0,
     @ColumnInfo(name = "event_type") val eventType: String = "set",
     @ColumnInfo(name = "event_id") val eventId: Long?,
     @ColumnInfo(name = "recording_path") val recordingPath: String? = null,
