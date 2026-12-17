@@ -25,6 +25,7 @@ fun RecordingPlayerInterface(
     effectiveDurationMs: Int,
     animatedProgress: Float,
     isThisPlaying: Boolean,
+    dateTimeText: String,
     modifier: Modifier = Modifier,
     markers: List<RecordingNoteMarker> = emptyList(),
     onMarkerClick: (RecordingNoteMarker) -> Unit = {}
@@ -60,7 +61,7 @@ fun RecordingPlayerInterface(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 MediumTitleText(
-                    text = fileName, black = true
+                    text = dateTimeText, black = true
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 RecordingPlayerButtons(
