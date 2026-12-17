@@ -16,6 +16,7 @@ import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.model.date.Date
 import com.barryburgle.gameapp.model.enums.DateSortType
 import com.barryburgle.gameapp.model.enums.DateTypeEnum
+import com.barryburgle.gameapp.model.enums.EventTypeEnum
 import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.utilities.animation.AnimatedStaggeredItem
@@ -127,7 +128,9 @@ fun DateBody(
             recordingState = recordingState,
             recordings = recordings,
             recordingsEnabled = recordingsEnabled,
-            onEvent = onEvent
+            onEvent = onEvent,
+            eventType = EventTypeEnum.DATE.getField(),
+            eventId = date.id
         )
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.R
 import com.barryburgle.gameapp.event.GameEvent
+import com.barryburgle.gameapp.model.enums.EventTypeEnum
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.session.AbstractSession
@@ -129,7 +130,9 @@ fun SessionBody(
             recordingState = recordingState,
             recordings = recordings,
             recordingsEnabled = recordingsEnabled,
-            onEvent = onEvent
+            onEvent = onEvent,
+            eventType = EventTypeEnum.SESSION.getField(),
+            eventId = abstractSession.id
         )
     }
 }

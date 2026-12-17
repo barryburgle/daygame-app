@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.R
 import com.barryburgle.gameapp.event.GameEvent
+import com.barryburgle.gameapp.model.enums.EventTypeEnum
 import com.barryburgle.gameapp.model.enums.SetSortType
 import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.set.SingleSet
@@ -101,7 +102,9 @@ fun SetBody(
             recordingState = recordingState,
             recordings = recordings,
             recordingsEnabled = recordingsEnabled,
-            onEvent = onEvent
+            onEvent = onEvent,
+            eventType = EventTypeEnum.SET.getField(),
+            eventId = set.id
         )
     }
 }
