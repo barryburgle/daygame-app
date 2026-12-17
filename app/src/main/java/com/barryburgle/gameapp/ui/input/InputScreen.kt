@@ -85,6 +85,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.barryburgle.gameapp.R
 import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.model.date.Date
@@ -624,6 +625,14 @@ fun InputScreen(
                 }
             }
         }
+        RecordingReviewPlayerOverlay(
+            session = state.activeRecordingReviewSession,
+            existingReview = state.activeRecordingReview,
+            recordingState = state.recordingState,
+            bottomBarHeight = bottomBarHeight,
+            onEvent = onEvent,
+            modifier = Modifier.zIndex(10f)
+        )
     }
 }
 
