@@ -68,7 +68,6 @@ import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.model.challenge.AchievedChallenge
 import com.barryburgle.gameapp.model.challenge.Challenge
 import com.barryburgle.gameapp.model.date.Date
-import com.barryburgle.gameapp.model.enums.ContactTypeEnum
 import com.barryburgle.gameapp.model.enums.EventTypeEnum
 import com.barryburgle.gameapp.model.game.SortableGameEvent
 import com.barryburgle.gameapp.model.lead.Lead
@@ -855,8 +854,9 @@ fun EventCard(
                                 )
                             }
                             if (SingleSet::class.java.simpleName.equals(sortableGameEvent.classType)) {
+                                val set = sortableGameEvent.event as SingleSet
                                 SetBody(
-                                    sortableGameEvent.event as SingleSet, 10.sp, 15.sp,
+                                    set, 10.sp, 15.sp,
                                     onEvent,
                                     recordingState,
                                     allRecordings,
@@ -865,8 +865,9 @@ fun EventCard(
                                 )
                             }
                             if (Date::class.java.simpleName.equals(sortableGameEvent.classType)) {
+                                val date = sortableGameEvent.event as Date
                                 DateBody(
-                                    sortableGameEvent.event as Date, 10.sp, 15.sp,
+                                    date, 10.sp, 15.sp,
                                     onEvent,
                                     recordingState,
                                     allRecordings,
@@ -1076,25 +1077,25 @@ private fun LeadsRow(
                 val uriHandler = LocalUriHandler.current
                 LeadCard(
                     lead = lead, events = rememberLeadTimelineEvents(
-                    lead = lead,
-                    allSessions = allSessions,
-                    allSets = allSets,
-                    allDates = allDates,
-                    allPings = allPings,
-                    allSentPings = allSentPings,
-                    allPinPoints = allPinPoints
-                ), onEditClick = {
-                    onEvent(
-                        GameEvent.EditLead(
-                            lead, true
+                        lead = lead,
+                        allSessions = allSessions,
+                        allSets = allSets,
+                        allDates = allDates,
+                        allPings = allPings,
+                        allSentPings = allSentPings,
+                        allPinPoints = allPinPoints
+                    ), onEditClick = {
+                        onEvent(
+                            GameEvent.EditLead(
+                                lead, true
+                            )
                         )
-                    )
-                    onEvent(
-                        GameEvent.ShowLeadDialog(
-                            false, false
+                        onEvent(
+                            GameEvent.ShowLeadDialog(
+                                false, false
+                            )
                         )
-                    )
-                })
+                    })
             }
             item {
                 Spacer(modifier = Modifier.width(10.dp))
