@@ -7,6 +7,7 @@ import com.barryburgle.gameapp.model.date.DatePhase
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
@@ -85,6 +86,7 @@ sealed interface ToolEvent : GenericEvent {
     object SwitchDeleteSentPings : ToolEvent
     object SwitchDeleteDatePhases : ToolEvent
     object SwitchDeleteDateModels : ToolEvent
+    object SwitchDeleteRecordingReviews : ToolEvent
     object SwitchDeleteSettings : ToolEvent
     object SwitchIsCleaning : ToolEvent
     object SwitchThemeSysFollow : ToolEvent
@@ -108,6 +110,7 @@ sealed interface ToolEvent : GenericEvent {
     object DeleteAllSentPings : ToolEvent
     object DeleteAllDatePhases : ToolEvent
     object DeleteAllDateModels : ToolEvent
+    object DeleteAllRecordingReviews : ToolEvent
     object DeleteAllSettings : ToolEvent
 
     object SwitchLiveSessionNotification : ToolEvent

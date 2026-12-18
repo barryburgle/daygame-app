@@ -82,6 +82,9 @@ fun DeleteDialog(
                 if (state.deleteDateModels) {
                     onEvent(ToolEvent.DeleteAllDateModels)
                 }
+                if (state.deleteRecordingReviews) {
+                    onEvent(ToolEvent.DeleteAllRecordingReviews)
+                }
                 if (state.deleteSettings) {
                     onEvent(ToolEvent.DeleteAllSettings)
                 }
@@ -183,6 +186,12 @@ fun DeleteDialog(
                         ToolEvent.SwitchDeleteDateModels
                     )
                     deleteTableSwitch(
+                        "recording reviews",
+                        state.deleteRecordingReviews,
+                        onEvent,
+                        ToolEvent.SwitchDeleteRecordingReviews
+                    )
+                    deleteTableSwitch(
                         "settings",
                         state.deleteSettings,
                         onEvent,
@@ -203,7 +212,7 @@ fun DeleteDialog(
 }
 
 private fun getDeleteDescription(state: ToolsState): String {
-    if (!state.deleteSessions && !state.deleteLeads && !state.deleteDates && !state.deleteSets && !state.deleteChallenges && !state.deletePinPoints && !state.deletePings && !state.deleteSentPings && !state.deleteDatePhases && !state.deleteDateModels) {
+    if (!state.deleteSessions && !state.deleteLeads && !state.deleteDates && !state.deleteSets && !state.deleteChallenges && !state.deletePinPoints && !state.deletePings && !state.deleteSentPings && !state.deleteDatePhases && !state.deleteDateModels && !state.deleteRecordingReviews) {
         return "No tables will be deleted, please select at least one option"
     }
     val deleteSessionsDescription =
@@ -223,8 +232,10 @@ private fun getDeleteDescription(state: ToolsState): String {
         if (state.deleteDatePhases) " ${state.allDatePhases.size} date phases," else ""
     val deleteDateModelsDescription =
         if (state.deleteDateModels) " ${state.allDateModels.size} date models," else ""
+    val deleteRecordingReviewsDescription =
+        if (state.deleteRecordingReviews) " ${state.allRecordingReviews.size} recording reviews," else ""
     val deleteDescription =
-        "Deleting${deleteSessionsDescription}${deleteLeadsDescription}${deleteDatesDescription}${deleteSetsDescription}${deleteChallengesDescription}${deletePinPointsDescription}${deletePingsDescription}${deleteSentPingsDescription}${deleteDatePhasesDescription}${deleteDateModelsDescription}"
+        "Deleting${deleteSessionsDescription}${deleteLeadsDescription}${deleteDatesDescription}${deleteSetsDescription}${deleteChallengesDescription}${deletePinPointsDescription}${deletePingsDescription}${deleteSentPingsDescription}${deleteDatePhasesDescription}${deleteDateModelsDescription}${deleteRecordingReviewsDescription}"
     return deleteDescription.dropLast(1)
 }
 
