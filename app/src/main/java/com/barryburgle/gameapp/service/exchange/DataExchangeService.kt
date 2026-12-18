@@ -11,6 +11,7 @@ import com.barryburgle.gameapp.model.date.DatePhase
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
@@ -24,6 +25,7 @@ import com.barryburgle.gameapp.service.csv.DatePhaseCsvService
 import com.barryburgle.gameapp.service.csv.LeadCsvService
 import com.barryburgle.gameapp.service.csv.PinPointCsvService
 import com.barryburgle.gameapp.service.csv.PingCsvService
+import com.barryburgle.gameapp.service.csv.RecordingReviewCsvService
 import com.barryburgle.gameapp.service.csv.SentPingCsvService
 import com.barryburgle.gameapp.service.csv.SessionCsvService
 import com.barryburgle.gameapp.service.csv.SetCsvService
@@ -48,6 +50,7 @@ class DataExchangeService {
         val sentPingCsvService: SentPingCsvService = SentPingCsvService()
         val datePhaseCsvService: DatePhaseCsvService = DatePhaseCsvService()
         val dateModelCsvService: DateModelCsvService = DateModelCsvService()
+        val recordingReviewCsvService: RecordingReviewCsvService = RecordingReviewCsvService()
         val settingCsvService: SettingCsvService = SettingCsvService()
 
         suspend fun backupPingsAndSentPings(
@@ -109,6 +112,8 @@ class DataExchangeService {
                     datePhaseCsvService.getBackupFileName(),
                     state.allDateModels,
                     dateModelCsvService.getBackupFileName(),
+                    state.allRecordingReviews,
+                    recordingReviewCsvService.getBackupFileName(),
                     state.allSettings,
                     settingCsvService.getBackupFileName(),
                     state.exportFolder + "/" + state.backupFolder,
@@ -184,6 +189,8 @@ class DataExchangeService {
             exportDatePhasesFileName: String,
             allDateModels: List<DateModel>,
             exportDateModelsFileName: String,
+            allRecordingReviews: List<RecordingReview>,
+            exportRecordingReviewsFileName: String,
             allSettings: List<Setting>,
             exportSettingsFileName: String,
             exportFolder: String,
@@ -290,6 +297,16 @@ class DataExchangeService {
                 true,
                 true
             )
+            backupAndClean(
+                recordingReviewCsvService,
+                allRecordingReviews,
+                exportFolder,
+                exportRecordingReviewsFileName,
+                exportHeader,
+                lastBackup,
+                true,
+                true
+            )
             // We need to filter out from backup the changelog because it causes backup validation
             // problems: no need to store it as publicly available
             backupAndClean(
@@ -321,6 +338,8 @@ class DataExchangeService {
             exportDatePhasesFileName: String,
             allDateModels: List<DateModel>,
             exportDateModelsFileName: String,
+            allRecordingReviews: List<RecordingReview>,
+            exportRecordingReviewsFileName: String,
             allSettings: List<Setting>,
             exportSettingsFileName: String,
             exportFolder: String,
@@ -366,6 +385,11 @@ class DataExchangeService {
                 exportFolder, exportDateModelsFileName, exportHeader,
                 allDateModels
             )
+            val validRecordingReviewExport = exportAndValidate(
+                recordingReviewCsvService,
+                exportFolder, exportRecordingReviewsFileName, exportHeader,
+                allRecordingReviews
+            )
             // We need to filter out from export the changelog because it causes backup validation
             // problems: no need to store it as publicly available
             val validSettingExport = exportAndValidate(
@@ -373,7 +397,7 @@ class DataExchangeService {
                 exportFolder, exportSettingsFileName, exportHeader,
                 allSettings.filterNot { it.id == SettingDao.LATEST_CHANGELOG_ID }
             )
-            return validSessionExport && validLeadExport && validDateExport && validSetExport && validChallengeExport && validPinPointExport && validDatePhaseExport && validDateModelExport && validSettingExport
+            return validSessionExport && validLeadExport && validDateExport && validSetExport && validChallengeExport && validPinPointExport && validDatePhaseExport && validDateModelExport && validRecordingReviewExport && validSettingExport
         }
 
         fun import(
@@ -387,6 +411,7 @@ class DataExchangeService {
             importSentPingsFileName: String,
             importDatePhasesFileName: String,
             importDateModelsFileName: String,
+            importRecordingReviewsFileName: String,
             importSettingsFileName: String,
             importFolder: String,
             importHeader: Boolean,
@@ -485,6 +510,16 @@ class DataExchangeService {
                 },
                 { ToolEvent.SetAllDateModels(it) }
             )
+            var recordingReviewsImported = safeImport(
+                {
+                    recordingReviewCsvService.importRows(
+                        importFolder,
+                        importRecordingReviewsFileName,
+                        importHeader
+                    )
+                },
+                { ToolEvent.SetAllRecordingReviews(it) }
+            )
             var settingsImported = safeImport(
                 {
                     settingCsvService.importRows(
@@ -495,7 +530,7 @@ class DataExchangeService {
                 },
                 { ToolEvent.SetAllSettings(it) }
             )
-            return sessionsImported && leadsImported && datesImported && setsImported && challengesImported && pinPointsImported && pingsImported && sentPingsImported && datePhasesImported && dateModelsImported && settingsImported
+            return sessionsImported && leadsImported && datesImported && setsImported && challengesImported && pinPointsImported && pingsImported && sentPingsImported && datePhasesImported && dateModelsImported && recordingReviewsImported && settingsImported
         }
 
         fun exportAll(
@@ -520,6 +555,8 @@ class DataExchangeService {
                 state.exportDatePhasesFileName,
                 state.allDateModels,
                 state.exportDateModelsFileName,
+                state.allRecordingReviews,
+                state.exportRecordingReviewsFileName,
                 state.allSettings,
                 state.exportSettingsFileName,
                 state.exportFolder,
@@ -598,6 +635,11 @@ class DataExchangeService {
                         state.importFolder + "/" + state.backupFolder,
                         "date_model"
                     )
+                val importRecordingReviewsFileName =
+                    if (!fromBackupFolder) state.importRecordingReviewsFileName else csvFindService.getLastFilenameInFolder(
+                        state.importFolder + "/" + state.backupFolder,
+                        "recording_review"
+                    )
                 val importSettingsFileName =
                     if (!fromBackupFolder) state.importSettingsFileName else csvFindService.getLastFilenameInFolder(
                         state.importFolder + "/" + state.backupFolder,
@@ -616,6 +658,7 @@ class DataExchangeService {
                     importSentPingsFileName,
                     importDatePhasesFileName,
                     importDateModelsFileName,
+                    importRecordingReviewsFileName,
                     importSettingsFileName,
                     importFolder,
                     true,
