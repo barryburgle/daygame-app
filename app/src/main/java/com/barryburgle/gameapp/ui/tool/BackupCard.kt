@@ -25,8 +25,7 @@ import com.barryburgle.gameapp.event.ToolEvent
 import com.barryburgle.gameapp.service.csv.CSVFindService
 import com.barryburgle.gameapp.service.exchange.DataExchangeService
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
-import com.barryburgle.gameapp.ui.tool.utils.RowTitle
-import com.barryburgle.gameapp.ui.utilities.FolderPickerTextbox
+import com.barryburgle.gameapp.ui.tool.utils.FolderComposable
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
 import com.barryburgle.gameapp.ui.utilities.setting.CountSetting
 import com.barryburgle.gameapp.ui.utilities.setting.IconButtonSetting
@@ -109,16 +108,15 @@ fun BackupCard(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         LittleBodyText(cardSubtitle)
-                        RowTitle(
-                            "Backup folder:", "", textFieldColumnWidth
-                        )
-                        FolderPickerTextbox(
-                            value = state.backupFolder,
-                            placeholder = "backup folder",
-                            folderPicker = folderPicker,
-                            onValueChange = { onEvent(ToolEvent.SetBackupFolder(it)) }
-                        )
-                        LittleBodyText("The backup folder will be created and managed directly under the export folder: /storage/emulated/0/${state.exportFolder}/${state.backupFolder}")
+                        FolderComposable(
+                            "Backup folder:",
+                            state.backupFolder,
+                            "backup folder",
+                            folderPicker,
+                            "The backup folder will be created and managed directly under the export folder: /storage/emulated/0/${state.exportFolder}/${state.backupFolder}"
+                        ) {
+                            onEvent(ToolEvent.SetBackupFolder(it))
+                        }
                         CountSetting(
                             text = "Keep last ${state.lastBackup} backups",
                             count = state.lastBackup,

@@ -49,9 +49,9 @@ import com.barryburgle.gameapp.service.exchange.DataExchangeService
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.tool.utils.FilenameComposable
-import com.barryburgle.gameapp.ui.tool.utils.RowTitle
-import com.barryburgle.gameapp.ui.utilities.FolderPickerTextbox
+import com.barryburgle.gameapp.ui.tool.utils.FolderComposable
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
+import com.barryburgle.gameapp.ui.utilities.setting.SwitchSetting
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
 import java.io.FileNotFoundException
@@ -152,78 +152,52 @@ fun DataExchangeCard(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         LittleBodyText(cardSubtitle)
-                        // TODO: header setting should be unique across the two DataExchangeCard instances to avoid exporting with header and importing without -> crash
-                        RowTitle(
-                            "${cardTitle} folder:", "Header:", textFieldColumnWidth
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        FolderComposable(
+                            "${cardTitle} folder:",
+                            if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
+                                state.exportFolder
+                            } else {
+                                state.importFolder
+                            },
+                            "${cardTitle.lowercase()} folder",
+                            folderPicker,
+                            null
                         ) {
-                            Column(
-                                modifier = Modifier.width(textFieldColumnWidth),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                FolderPickerTextbox(
-                                    value = if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
-                                        state.exportFolder
-                                    } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
-                                        state.importFolder
-                                    } else "",
-                                    placeholder = "${cardTitle.lowercase()} folder",
-                                    folderPicker = folderPicker,
-                                    onValueChange = {
-                                        if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
-                                            onEvent(ToolEvent.SetExportFolder(it))
-                                        } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
-                                            onEvent(ToolEvent.SetImportFolder(it))
-                                        }
-                                    }
-                                )
+                            if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
+                                onEvent(ToolEvent.SetExportFolder(it))
+                            } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
+                                onEvent(ToolEvent.SetImportFolder(it))
                             }
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                var checked = if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
-                                    state.exportHeader
-                                } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
-                                    state.importHeader
-                                } else false
-                                val thumbColor by animateColorAsState(
-                                    targetValue = if (checked) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.onSurface,
-                                    animationSpec = tween(durationMillis = 500)
-                                )
-                                val trackColor by animateColorAsState(
-                                    targetValue = if (checked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surface,
-                                    animationSpec = tween(durationMillis = 500)
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceAround
-                                ) {
-                                    Spacer(modifier = Modifier.width(0.dp))
-                                    Switch(
-                                        checked = checked,
-                                        onCheckedChange = {
-                                            checked = it
-                                            if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
-                                                onEvent(ToolEvent.SetExportHeader(it))
-                                            } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
-                                                onEvent(ToolEvent.SetImportHeader(it))
-                                            }
-                                        },
-                                        colors = SwitchDefaults.colors(
-                                            checkedThumbColor = thumbColor,
-                                            checkedTrackColor = trackColor,
-                                            uncheckedThumbColor = thumbColor,
-                                            uncheckedTrackColor = trackColor
-                                        ),
-                                    )
-                                }
+                        }
+                        var checked = if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
+                            state.exportHeader
+                        } else {
+                            state.importHeader
+                        }
+                        var verb = if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
+                            if (state.exportHeader) {
+                                "writing"
+                            } else {
+                                "without writing"
+                            }
+                        } else {
+                            if (state.importHeader) {
+                                "reading"
+                            } else {
+                                "without reading"
+                            }
+                        }
+                        // TODO: header setting should be unique across the two DataExchangeCard instances to avoid exporting with header and importing without -> crash
+                        SwitchSetting(
+                            "${cardTitle} header",
+                            checked,
+                            "The app will ${cardTitle.lowercase()} any file ${verb} the first row as header",
+                        ) {
+                            checked = !checked
+                            if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
+                                onEvent(ToolEvent.SwitchExportHeader)
+                            } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
+                                onEvent(ToolEvent.SwitchImportHeader)
                             }
                         }
                         Row(

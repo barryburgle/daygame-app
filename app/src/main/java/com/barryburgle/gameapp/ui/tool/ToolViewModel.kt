@@ -1046,10 +1046,10 @@ class ToolViewModel(
                 persistSetting(setting)
             }
 
-            is ToolEvent.SetExportHeader -> {
+            is ToolEvent.SwitchExportHeader -> {
                 _state.update {
                     it.copy(
-                        exportHeader = event.exportHeader
+                        exportHeader = _state.value.exportHeader.not()
                     )
                 }
                 val exportHeader = _state.value.exportHeader
@@ -1057,10 +1057,10 @@ class ToolViewModel(
                 persistSetting(setting)
             }
 
-            is ToolEvent.SetImportHeader -> {
+            is ToolEvent.SwitchImportHeader -> {
                 _state.update {
                     it.copy(
-                        importHeader = event.importHeader
+                        importHeader = _state.value.importHeader.not()
                     )
                 }
                 val importHeader = _state.value.importHeader
