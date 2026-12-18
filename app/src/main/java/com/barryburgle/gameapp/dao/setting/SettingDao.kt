@@ -57,6 +57,8 @@ interface SettingDao {
         const val IMPORT_DATE_PHASES_FILE_NAME_ID: String = "import_date_phases_file_name"
         const val EXPORT_DATE_MODELS_FILE_NAME_ID: String = "export_date_models_file_name"
         const val IMPORT_DATE_MODELS_FILE_NAME_ID: String = "import_date_models_file_name"
+        const val EXPORT_RECORDING_REVIEWS_FILE_NAME_ID: String = "export_recording_reviews_file_name"
+        const val IMPORT_RECORDING_REVIEWS_FILE_NAME_ID: String = "import_recording_reviews_file_name"
         const val EXPORT_SETTINGS_FILE_NAME_ID: String = "export_settings_file_name"
         const val IMPORT_SETTINGS_FILE_NAME_ID: String = "import_settings_file_name"
         const val GENERATE_IDATE_ID: String = "generate_idate"
@@ -121,6 +123,9 @@ interface SettingDao {
         const val DEFAULT_DATE_MODELS_EXPORT_FILE_NAME: String = "date_models_export"
         const val DEFAULT_DATE_MODELS_IMPORT_FILE_NAME: String =
             "date_models_export_yyyy_mm_dd_hh_mm.csv"
+        const val DEFAULT_RECORDING_REVIEWS_EXPORT_FILE_NAME: String = "recording_reviews_export"
+        const val DEFAULT_RECORDING_REVIEWS_IMPORT_FILE_NAME: String =
+            "recording_reviews_export_yyyy_mm_dd_hh_mm.csv"
         const val DEFAULT_SETTINGS_EXPORT_FILE_NAME: String = "settings_export"
         const val DEFAULT_SETTINGS_IMPORT_FILE_NAME: String =
             "settings_export_yyyy_mm_dd_hh_mm.csv"
@@ -259,6 +264,12 @@ interface SettingDao {
 
     @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_DATE_MODELS_IMPORT_FILE_NAME}' ELSE value END FROM setting WHERE id = '${IMPORT_DATE_MODELS_FILE_NAME_ID}'")
     fun getImportDateModelsFilename(): Flow<String>
+
+    @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_RECORDING_REVIEWS_EXPORT_FILE_NAME}' ELSE value END FROM setting WHERE id = '${EXPORT_RECORDING_REVIEWS_FILE_NAME_ID}'")
+    fun getExportRecordingReviewsFilename(): Flow<String>
+
+    @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_RECORDING_REVIEWS_IMPORT_FILE_NAME}' ELSE value END FROM setting WHERE id = '${IMPORT_RECORDING_REVIEWS_FILE_NAME_ID}'")
+    fun getImportRecordingReviewsFilename(): Flow<String>
 
     @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_SETTINGS_EXPORT_FILE_NAME}' ELSE value END FROM setting WHERE id = '${EXPORT_SETTINGS_FILE_NAME_ID}'")
     fun getExportSettingsFilename(): Flow<String>

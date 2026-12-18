@@ -33,6 +33,8 @@ sealed interface ToolEvent : GenericEvent {
     data class SetImportDatePhasesFileName(val importDatePhasesFileName: String) : ToolEvent
     data class SetExportDateModelsFileName(val exportDateModelsFileName: String) : ToolEvent
     data class SetImportDateModelsFileName(val importDateModelsFileName: String) : ToolEvent
+    data class SetExportRecordingReviewsFileName(val exportRecordingReviewsFileName: String) : ToolEvent
+    data class SetImportRecordingReviewsFileName(val importRecordingReviewsFileName: String) : ToolEvent
     data class SetExportSettingsFileName(val exportSettingsFileName: String) : ToolEvent
     data class SetImportSettingsFileName(val importSettingsFileName: String) : ToolEvent
     data class SetExportFolder(val exportFolder: String) : ToolEvent
@@ -54,6 +56,7 @@ sealed interface ToolEvent : GenericEvent {
     data class SetAllSentPings(val allSentPings: List<SentPing>) : ToolEvent
     data class SetAllDatePhases(val allDatePhases: List<DatePhase>) : ToolEvent
     data class SetAllDateModels(val allDateModels: List<DateModel>) : ToolEvent
+    data class SetAllRecordingReviews(val allRecordingReviews: List<RecordingReview>) : ToolEvent
     data class SetAllSettings(val allSettings: List<Setting>) : ToolEvent // TODO: complete
     data class SetLastSessionAverageQuantity(val lastSessionAverageQuantity: String) : ToolEvent
     data class SetLastSessionsShown(val lastSessionsShown: String) : ToolEvent

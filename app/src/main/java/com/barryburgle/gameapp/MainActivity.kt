@@ -161,6 +161,7 @@ class MainActivity : ComponentActivity() {
                         it.sentPingDao,
                         it.datePhaseDao,
                         it.dateModelDao,
+                        it.recordingReviewDao,
                         it.settingDao
                     )
                 } as T

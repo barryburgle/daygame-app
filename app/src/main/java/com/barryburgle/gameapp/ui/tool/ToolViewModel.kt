@@ -10,6 +10,7 @@ import com.barryburgle.gameapp.dao.lead.LeadDao
 import com.barryburgle.gameapp.dao.ping.PingDao
 import com.barryburgle.gameapp.dao.ping.SentPingDao
 import com.barryburgle.gameapp.dao.pinpoint.PinPointDao
+import com.barryburgle.gameapp.dao.recording.RecordingReviewDao
 import com.barryburgle.gameapp.dao.session.AbstractSessionDao
 import com.barryburgle.gameapp.dao.set.SetDao
 import com.barryburgle.gameapp.dao.setting.SettingDao
@@ -22,17 +23,18 @@ import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
 import com.barryburgle.gameapp.model.setting.Setting
 import com.barryburgle.gameapp.service.recording.RecordingService
-import com.barryburgle.gameapp.ui.CombineEleven
+import com.barryburgle.gameapp.ui.CombineEighteen
 import com.barryburgle.gameapp.ui.CombineFive
 import com.barryburgle.gameapp.ui.CombineFourteen
 import com.barryburgle.gameapp.ui.CombineNineteen
 import com.barryburgle.gameapp.ui.CombineSix
-import com.barryburgle.gameapp.ui.CombineSixteen
+import com.barryburgle.gameapp.ui.CombineTwelve
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -54,6 +56,7 @@ class ToolViewModel(
     private val sentPingDao: SentPingDao,
     private val datePhaseDao: DatePhaseDao,
     private val dateModelDao: DateModelDao,
+    private val recordingReviewDao: RecordingReviewDao,
     private val settingDao: SettingDao
 ) : ViewModel() {
     private val _state =
@@ -75,7 +78,7 @@ class ToolViewModel(
         viewModelScope.launch { settingDao.insert(setting) }
     }
 
-    val _allEntitiesState: Flow<AllEntitiesState> = CombineEleven(
+    val _allEntitiesState: Flow<AllEntitiesState> = CombineTwelve(
         abstractSessionDao.getAll(),
         leadDao.getAll(),
         dateDao.getAll(),
@@ -86,8 +89,9 @@ class ToolViewModel(
         sentPingDao.getAll(),
         datePhaseDao.getAll(),
         dateModelDao.getAll(),
+        recordingReviewDao.getAll(),
         settingDao.getAll()
-    ) { allSessions, allLeads, allDates, allSets, allChallenges, allPinPoints, allPings, allSentPings, allDatePhases, allDateModels, allSettings ->
+    ) { allSessions, allLeads, allDates, allSets, allChallenges, allPinPoints, allPings, allSentPings, allDatePhases, allDateModels, allRecordingReviews, allSettings ->
         AllEntitiesState(
             allSessions = allSessions,
             allLeads = allLeads,
@@ -99,10 +103,11 @@ class ToolViewModel(
             allSentPings = allSentPings,
             allDatePhases = allDatePhases,
             allDateModels = allDateModels,
+            allRecordingReviews = allRecordingReviews,
             allSettings = allSettings
         )
     }
-    val _settingFilenameState: Flow<SettingFilenameState> = CombineSixteen(
+    val _settingFilenameState: Flow<SettingFilenameState> = CombineEighteen(
         settingDao.getExportSessionsFilename(),
         settingDao.getImportSessionsFilename(),
         settingDao.getExportLeadsFilename(),
@@ -117,9 +122,11 @@ class ToolViewModel(
         settingDao.getImportPingsFilename(),
         settingDao.getExportSentPingsFilename(),
         settingDao.getImportSentPingsFilename(),
+        settingDao.getExportRecordingReviewsFilename(),
+        settingDao.getImportRecordingReviewsFilename(),
         settingDao.getExportSettingsFilename(),
         settingDao.getImportSettingsFilename()
-    ) { exportSessions, importSessions, exportLeads, importLeads, exportSets, importSets, exportChallenges, importChallenges, exportPinPoints, importPinPoints, exportPings, importPings, exportSentPings, importSentPings, exportSettings, importSettings ->
+    ) { exportSessions, importSessions, exportLeads, importLeads, exportSets, importSets, exportChallenges, importChallenges, exportPinPoints, importPinPoints, exportPings, importPings, exportSentPings, importSentPings, exportRecordingReviews, importRecordingReviews, exportSettings, importSettings ->
         SettingFilenameState(
             exportSessionsFilename = exportSessions,
             importSessionsFilename = importSessions,
@@ -135,6 +142,8 @@ class ToolViewModel(
             importPingsFilename = importPings,
             exportSentPingsFilename = exportSentPings,
             importSentPingsFilename = importSentPings,
+            exportRecordingReviewsFilename = exportRecordingReviews,
+            importRecordingReviewsFilename = importRecordingReviews,
             exportSettingsFilename = exportSettings,
             importSettingsFilename = importSettings,
         )
@@ -323,6 +332,16 @@ class ToolViewModel(
                     dateFilenameState.importDateModelsFilename,
                     state.importDateModelsFileName
                 ),
+                exportRecordingReviewsFileName = settingText(
+                    SettingDao.EXPORT_RECORDING_REVIEWS_FILE_NAME_ID,
+                    settingFilenameState.exportRecordingReviewsFilename,
+                    state.exportRecordingReviewsFileName
+                ),
+                importRecordingReviewsFileName = settingText(
+                    SettingDao.IMPORT_RECORDING_REVIEWS_FILE_NAME_ID,
+                    settingFilenameState.importRecordingReviewsFilename,
+                    state.importRecordingReviewsFileName
+                ),
                 exportSetsFileName = settingText(
                     SettingDao.EXPORT_SETS_FILE_NAME_ID,
                     settingFilenameState.exportSetsFilename,
@@ -413,6 +432,7 @@ class ToolViewModel(
                 allSentPings = allEntitiesState.allSentPings,
                 allDatePhases = allEntitiesState.allDatePhases,
                 allDateModels = allEntitiesState.allDateModels,
+                allRecordingReviews = allEntitiesState.allRecordingReviews,
                 allSettings = allEntitiesState.allSettings,
                 lastSessionAverageQuantity = averageLast,
                 exportHeader = importExportSettingState.exportHeader.toBoolean(),
@@ -677,6 +697,34 @@ class ToolViewModel(
                 persistSetting(setting)
             }
 
+            is ToolEvent.SetExportRecordingReviewsFileName -> {
+                _state.update {
+                    it.copy(
+                        exportRecordingReviewsFileName = event.exportRecordingReviewsFileName
+                    )
+                }
+                val exportRecordingReviewsFileName = _state.value.exportRecordingReviewsFileName
+                val setting = Setting(
+                    SettingDao.EXPORT_RECORDING_REVIEWS_FILE_NAME_ID,
+                    exportRecordingReviewsFileName
+                )
+                persistSetting(setting)
+            }
+
+            is ToolEvent.SetImportRecordingReviewsFileName -> {
+                _state.update {
+                    it.copy(
+                        importRecordingReviewsFileName = event.importRecordingReviewsFileName
+                    )
+                }
+                val importRecordingReviewsFileName = _state.value.importRecordingReviewsFileName
+                val setting = Setting(
+                    SettingDao.IMPORT_RECORDING_REVIEWS_FILE_NAME_ID,
+                    importRecordingReviewsFileName
+                )
+                persistSetting(setting)
+            }
+
             is ToolEvent.SetExportSettingsFileName -> {
                 _state.update {
                     it.copy(
@@ -902,6 +950,16 @@ class ToolViewModel(
                 }
                 val allDateModels = _state.value.allDateModels
                 viewModelScope.launch { dateModelDao.batchInsert(allDateModels) }
+            }
+
+            is ToolEvent.SetAllRecordingReviews -> {
+                _state.update {
+                    it.copy(
+                        allRecordingReviews = event.allRecordingReviews
+                    )
+                }
+                val allRecordingReviews = _state.value.allRecordingReviews
+                viewModelScope.launch { recordingReviewDao.batchInsert(allRecordingReviews) }
             }
 
             is ToolEvent.SetAllSettings -> {
@@ -1202,6 +1260,14 @@ class ToolViewModel(
                 }
             }
 
+            is ToolEvent.SwitchDeleteRecordingReviews -> {
+                _state.update {
+                    it.copy(
+                        deleteRecordingReviews = _state.value.deleteRecordingReviews.not()
+                    )
+                }
+            }
+
             is ToolEvent.SwitchDeleteSettings -> {
                 _state.update {
                     it.copy(
@@ -1430,6 +1496,10 @@ class ToolViewModel(
                 viewModelScope.launch { dateModelDao.deleteAll() }
             }
 
+            is ToolEvent.DeleteAllRecordingReviews -> {
+                viewModelScope.launch { recordingReviewDao.deleteAll() }
+            }
+
             is ToolEvent.DeleteAllSettings -> {
                 viewModelScope.launch { settingDao.deleteAll() }
             }
@@ -1637,6 +1707,8 @@ data class SettingFilenameState(
     val importPingsFilename: String,
     val exportSentPingsFilename: String,
     val importSentPingsFilename: String,
+    val exportRecordingReviewsFilename: String,
+    val importRecordingReviewsFilename: String,
     val exportSettingsFilename: String,
     val importSettingsFilename: String
 )
@@ -1695,5 +1767,6 @@ data class AllEntitiesState(
     val allSentPings: List<SentPing>,
     val allDatePhases: List<DatePhase>,
     val allDateModels: List<DateModel>,
+    val allRecordingReviews: List<RecordingReview>,
     val allSettings: List<Setting>
 )
