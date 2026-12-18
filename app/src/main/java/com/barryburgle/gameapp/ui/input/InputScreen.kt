@@ -208,11 +208,19 @@ fun InputScreen(
         }
     }
 
+    val isReviewPlayerExpanded =
+        state.activeRecordingReviewSession?.let { !it.isCollapsed } == true
+    val isReviewPlayerCollapsed =
+        state.activeRecordingReviewSession?.isCollapsed == true
+    val collapsedReviewHeight =
+        if (isReviewPlayerCollapsed) ReviewPlayerHandleHeight + ReviewPlayerPanelHeight else 0.dp
+
     val blurBackground by animateDpAsState(
-        targetValue = if (isExpanded or DialogOverlayState.isDialogOpen) 10.dp else 0.dp,
+        targetValue = if (isExpanded or DialogOverlayState.isDialogOpen or isReviewPlayerExpanded) 10.dp else 0.dp,
         animationSpec = tween(durationMillis = 350),
         label = "blurBackground"
     )
+    val fabBlur = if (isExpanded) 0.dp else blurBackground
     val rotationAngle by animateFloatAsState(
         targetValue = if (isRotated) -225f else 0f,
         animationSpec = tween(durationMillis = 650),
@@ -428,10 +436,12 @@ fun InputScreen(
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(
-                    end = fabEndMargin,
-                    bottom = bottomBarHeight + fabBarGap
-                )
+                modifier = Modifier
+                    .blur(fabBlur)
+                    .padding(
+                        end = fabEndMargin,
+                        bottom = bottomBarHeight + fabBarGap + collapsedReviewHeight
+                    )
             ) {
                 Column(
                     modifier = Modifier
