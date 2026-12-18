@@ -38,6 +38,7 @@ import com.barryburgle.gameapp.service.csv.DatePhaseCsvService
 import com.barryburgle.gameapp.service.csv.LeadCsvService
 import com.barryburgle.gameapp.service.csv.PinPointCsvService
 import com.barryburgle.gameapp.service.csv.PingCsvService
+import com.barryburgle.gameapp.service.csv.RecordingReviewCsvService
 import com.barryburgle.gameapp.service.csv.SentPingCsvService
 import com.barryburgle.gameapp.service.csv.SessionCsvService
 import com.barryburgle.gameapp.service.csv.SetCsvService
@@ -68,6 +69,7 @@ fun DataExchangeCard(
     sentPingCsvService: SentPingCsvService,
     datePhaseCsvService: DatePhaseCsvService,
     dateModelCsvService: DateModelCsvService,
+    recordingReviewCsvService: RecordingReviewCsvService,
     settingCsvService: SettingCsvService,
     csvFindService: CSVFindService,
     folderPicker: (onFolderPicked: (String) -> Unit) -> Unit,
@@ -679,6 +681,53 @@ fun DataExchangeCard(
                                     onEvent(ToolEvent.SetExportDateModelsFileName(it))
                                 } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
                                     onEvent(ToolEvent.SetImportDateModelsFileName(it))
+                                }
+                            }
+                        )
+                        FilenameComposable(
+                            cardTitle = cardTitle,
+                            icon,
+                            "recording review",
+                            textFieldColumnWidth,
+                            localContext,
+                            if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
+                                state.exportRecordingReviewsFileName
+                            } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
+                                state.importRecordingReviewsFileName
+                            } else "",
+                            buttonFunction = {
+                                importExportButtonFunction(
+                                    cardTitle,
+                                    recordingReviewCsvService,
+                                    state.importFolder,
+                                    state.exportFolder,
+                                    state.importRecordingReviewsFileName,
+                                    state.exportRecordingReviewsFileName,
+                                    state.importHeader,
+                                    state.exportHeader,
+                                    state.allRecordingReviews,
+                                    onEvent,
+                                    localContext,
+                                    ToolEvent::SetAllRecordingReviews
+                                )
+                            },
+                            reloadFunction = {
+                                if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
+                                    onEvent(
+                                        ToolEvent.SetImportRecordingReviewsFileName(
+                                            csvFindService.getLastFilenameInFolder(
+                                                state.importFolder,
+                                                "recording_review"
+                                            )
+                                        )
+                                    )
+                                }
+                            },
+                            filenameOnEvent = {
+                                if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
+                                    onEvent(ToolEvent.SetExportRecordingReviewsFileName(it))
+                                } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
+                                    onEvent(ToolEvent.SetImportRecordingReviewsFileName(it))
                                 }
                             }
                         )

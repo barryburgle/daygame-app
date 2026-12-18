@@ -41,6 +41,7 @@ import com.barryburgle.gameapp.service.csv.DatePhaseCsvService
 import com.barryburgle.gameapp.service.csv.LeadCsvService
 import com.barryburgle.gameapp.service.csv.PinPointCsvService
 import com.barryburgle.gameapp.service.csv.PingCsvService
+import com.barryburgle.gameapp.service.csv.RecordingReviewCsvService
 import com.barryburgle.gameapp.service.csv.SentPingCsvService
 import com.barryburgle.gameapp.service.csv.SessionCsvService
 import com.barryburgle.gameapp.service.csv.SetCsvService
@@ -77,6 +78,7 @@ fun ToolsScreen(
     val sentPingCsvService = SentPingCsvService()
     val datePhaseCsvService = DatePhaseCsvService()
     val dateModelCsvService = DateModelCsvService()
+    val recordingReviewCsvService = RecordingReviewCsvService()
     val settingCsvService = SettingCsvService()
     val csvFindService = CSVFindService()
     val coroutineScope = rememberCoroutineScope()
@@ -169,7 +171,7 @@ fun ToolsScreen(
         },
     ) { padding ->
         val dataExchangeCardModifier = Modifier
-            .height(1265.dp)
+            .height(1370.dp)
             .width(LocalConfiguration.current.screenWidthDp.dp - spaceFromLeft * 2)
             .shadow(
                 elevation = 5.dp, shape = MaterialTheme.shapes.large
@@ -213,6 +215,8 @@ fun ToolsScreen(
                 if (state.allDatePhases.isEmpty()) "" else "${state.allDatePhases.size} date phases, "
             val dateModelCountDesc =
                 if (state.allDateModels.isEmpty()) "" else "${state.allDateModels.size} date models, "
+            val recordingReviewCountDesc =
+                if (state.allRecordingReviews.isEmpty()) "" else "${state.allRecordingReviews.size} recording reviews, "
             val settingsCountDesc =
                 if (state.allSettings.isEmpty()) "." else "${state.allSettings.size} settings."
 
@@ -303,7 +307,7 @@ fun ToolsScreen(
                     Spacer(modifier = Modifier.width(spaceFromLeft))
                     DataExchangeCard(
                         cardTitle = "Export",
-                        cardSubtitle = "Holding ${sessionsCountDesc}${leadsCountDesc}${setsCountDesc}${datesCountDesc}${challengesCountDesc}${pinpointCountDesc}${pingCountDesc}${sentPingCountDesc}${datePhaseCountDesc}${dateModelCountDesc}${settingsCountDesc}",
+                        cardSubtitle = "Holding ${sessionsCountDesc}${leadsCountDesc}${setsCountDesc}${datesCountDesc}${challengesCountDesc}${pinpointCountDesc}${pingCountDesc}${sentPingCountDesc}${datePhaseCountDesc}${dateModelCountDesc}${recordingReviewCountDesc}${settingsCountDesc}",
                         state = state,
                         onEvent = onEvent,
                         modifier = dataExchangeCardModifier,
@@ -317,6 +321,7 @@ fun ToolsScreen(
                         sentPingCsvService = sentPingCsvService,
                         datePhaseCsvService = datePhaseCsvService,
                         dateModelCsvService = dateModelCsvService,
+                        recordingReviewCsvService = recordingReviewCsvService,
                         settingCsvService = settingCsvService,
                         csvFindService = csvFindService,
                         folderPicker = folderPicker
@@ -344,6 +349,7 @@ fun ToolsScreen(
                         sentPingCsvService = sentPingCsvService,
                         datePhaseCsvService = datePhaseCsvService,
                         dateModelCsvService = dateModelCsvService,
+                        recordingReviewCsvService = recordingReviewCsvService,
                         settingCsvService = settingCsvService,
                         csvFindService = csvFindService,
                         folderPicker = folderPicker
