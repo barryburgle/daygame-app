@@ -2046,6 +2046,9 @@ class InputViewModel(
             }
 
             is RecordingReviewEvent.CloseRecordingReviewPlayer -> {
+                if (RecordingService.state.value.state.isPlaying()) {
+                    stopPlayback()
+                }
                 _state.update {
                     it.copy(
                         activeRecordingReviewSession = null,
