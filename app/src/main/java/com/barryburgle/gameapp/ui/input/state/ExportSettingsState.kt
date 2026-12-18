@@ -5,6 +5,7 @@ import com.barryburgle.gameapp.model.date.Date
 import com.barryburgle.gameapp.model.date.DateModel
 import com.barryburgle.gameapp.model.date.DatePhase
 import com.barryburgle.gameapp.model.lead.Lead
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
@@ -20,6 +21,7 @@ data class ExportSettingsState(
     var allPinPoints: List<PinPoint> = emptyList(),
     var allDateModels: List<DateModel> = emptyList(),
     var allDatePhases: List<DatePhase> = emptyList(),
+    var allRecordingReviews: List<RecordingReview> = emptyList(),
     var allSettings: List<Setting> = emptyList(),
     var exportSessionsFileName: String = "",
     var exportLeadsFileName: String = "",

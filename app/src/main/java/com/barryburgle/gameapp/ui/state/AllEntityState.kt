@@ -7,6 +7,7 @@ import com.barryburgle.gameapp.model.date.DatePhase
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
@@ -23,5 +24,6 @@ open class AllEntityState(
     open var allSentPings: List<SentPing> = emptyList(),
     open var allDateModels: List<DateModel> = emptyList(),
     open var allDatePhases: List<DatePhase> = emptyList(),
-    open var allSettings: List<Setting> = emptyList()
+    open var allSettings: List<Setting> = emptyList(),
+    open var allRecordingReviews: List<RecordingReview> = emptyList()
 )

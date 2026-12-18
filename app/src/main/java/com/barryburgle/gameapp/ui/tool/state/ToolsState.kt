@@ -10,6 +10,7 @@ import com.barryburgle.gameapp.model.enums.ThemeEnum
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
@@ -37,6 +38,8 @@ data class ToolsState(
     var importDatePhasesFileName: String = "",
     override var exportDateModelsFileName: String = "",
     var importDateModelsFileName: String = "",
+    override var exportRecordingReviewsFileName: String = "",
+    var importRecordingReviewsFileName: String = "",
     override var exportSettingsFileName: String = "",
     var importSettingsFileName: String = "",
     override var exportFolder: String = "",
@@ -57,6 +60,7 @@ data class ToolsState(
     override var allSentPings: List<SentPing> = emptyList(),
     override var allDatePhases: List<DatePhase> = emptyList(),
     override var allDateModels: List<DateModel> = emptyList(),
+    override var allRecordingReviews: List<RecordingReview> = emptyList(),
     override var allSettings: List<Setting> = emptyList(),
     val lastSessionAverageQuantity: Int = 4,
     val lastSessionsShown: Int = 14,
@@ -89,6 +93,7 @@ data class ToolsState(
     var deleteSentPings: Boolean = false,
     var deleteDatePhases: Boolean = false,
     var deleteDateModels: Boolean = false,
+    var deleteRecordingReviews: Boolean = false,
     var deleteSettings: Boolean = false,
     var isCleaning: Boolean = false,
     var themeSysFollow: Boolean = false,

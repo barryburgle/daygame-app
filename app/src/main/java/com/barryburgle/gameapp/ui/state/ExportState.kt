@@ -7,6 +7,7 @@ import com.barryburgle.gameapp.model.date.DatePhase
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.enums.FieldEnum
 import com.barryburgle.gameapp.model.lead.Lead
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
@@ -50,6 +51,8 @@ open class ExportState(
     open var audioRecordingQuality: String = AudioRecordingQualityEnum.getDefault().description,
     open var triggerPullOClockWithRecordingsEnable: Boolean = false,
     open var stopRecordingOnNewEntryEnable: Boolean = false,
+    open var exportRecordingReviewsFileName: String = "",
+    override var allRecordingReviews: List<RecordingReview> = emptyList(),
 ) : AllEntityState(
     allSessions,
     allLeads,
@@ -60,6 +63,7 @@ open class ExportState(
     allPings = emptyList(), // TODO: is passing an empty list a problem here?
     allSentPings = emptyList(), // TODO: is passing an empty list a problem here?
     allDateModels = allDateModels,
-    allDatePhases = allDatePhases
+    allDatePhases = allDatePhases,
+    allRecordingReviews = allRecordingReviews
 
 )

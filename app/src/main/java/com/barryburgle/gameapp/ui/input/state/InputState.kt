@@ -162,6 +162,7 @@ data class InputState(
     val dateModelIdToAddDatePhase: Long = 0L,
     override var allDateModels: List<DateModel> = emptyList(),
     override var allDatePhases: List<DatePhase> = emptyList(),
+    override var allRecordingReviews: List<RecordingReview> = emptyList(),
     var editDateModel: DateModel? = null,
     var editDatePhase: DatePhase? = null,
 ) : ExportState(
@@ -188,6 +189,7 @@ data class InputState(
     lastBackup,
     justSaved,
     allDateModels,
-    allDatePhases
+    allDatePhases,
+    allRecordingReviews = allRecordingReviews
 )
 // TODO: settings should backed up on each settings edit only
