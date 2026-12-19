@@ -39,7 +39,6 @@ import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
 import com.barryburgle.gameapp.ui.tool.dialog.ConfirmButton
 import com.barryburgle.gameapp.ui.tool.dialog.DismissButton
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
-import com.barryburgle.gameapp.ui.tool.utils.RowTitle
 import com.barryburgle.gameapp.ui.utilities.BasicAnimatedVisibility
 import com.barryburgle.gameapp.ui.utilities.FolderPickerTextbox
 import com.barryburgle.gameapp.ui.utilities.setting.SliderSetting
@@ -146,10 +145,7 @@ fun RecordingsCard(
         }
         Spacer(modifier = Modifier.height(8.dp))
         if (state.syncLegacyRecordings) {
-            val textFieldColumnWidth = 230.dp
-            RowTitle(
-                "Legacy recordings folder:", "", textFieldColumnWidth
-            )
+            SmallTitleText("Legacy recordings folder:")
             Spacer(modifier = Modifier.height(8.dp))
             FolderPickerTextbox(
                 value = typedLegacyRecordingsFolder,
@@ -230,10 +226,7 @@ fun RecordingsCard(
         // a folder for a feature that is off is noise
         if (state.recordingsEnabled) {
             Spacer(modifier = Modifier.height(8.dp))
-            val textFieldColumnWidth = 230.dp
-            RowTitle(
-                "Daygame app recordings folder:", "", textFieldColumnWidth
-            )
+            SmallTitleText("Daygame app recordings folder:")
             Spacer(modifier = Modifier.height(8.dp))
             FolderPickerTextbox(
                 value = typedRecordingsFolder,

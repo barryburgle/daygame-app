@@ -224,7 +224,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "session",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportSessionsFileName
@@ -270,7 +269,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "lead",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportLeadsFileName
@@ -316,7 +314,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "date",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportDatesFileName
@@ -363,7 +360,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "set",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportSetsFileName
@@ -410,7 +406,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "challenge",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportChallengesFileName
@@ -456,7 +451,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "pinpoint",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportPinPointsFileName
@@ -503,7 +497,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "ping",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportPingsFileName
@@ -550,7 +543,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "sent ping",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportSentPingsFileName
@@ -597,7 +589,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "date phase",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportDatePhasesFileName
@@ -644,7 +635,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "date model",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportDateModelsFileName
@@ -691,7 +681,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "recording review",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportRecordingReviewsFileName
@@ -738,7 +727,6 @@ fun DataExchangeCard(
                                 cardTitle = cardTitle,
                                 icon,
                                 "setting",
-                                textFieldColumnWidth,
                                 localContext,
                                 if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
                                     state.exportSettingsFileName

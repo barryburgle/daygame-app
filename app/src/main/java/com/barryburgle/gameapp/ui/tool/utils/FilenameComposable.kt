@@ -12,28 +12,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.model.enums.DataExchangeTypeEnum
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
+import com.barryburgle.gameapp.ui.utilities.text.title.SmallTitleText
 
 @Composable
 fun FilenameComposable(
     cardTitle: String,
     icon: ImageVector?,
     tableTitle: String,
-    textFieldColumnWidth: Dp,
     localContext: Context,
     filenamePlaceholder: String,
     buttonFunction: () -> Boolean,
     reloadFunction: () -> Unit,
     filenameOnEvent: (String) -> Unit
 ) {
-    RowTitle(
-        "${cardTitle} ${tableTitle}s file name:",
-        "",
-        textFieldColumnWidth
-    )
+    SmallTitleText("${cardTitle} ${tableTitle}s file name:")
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
