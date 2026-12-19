@@ -38,6 +38,7 @@ import com.barryburgle.gameapp.service.lead.LeadFilterService
 import com.barryburgle.gameapp.ui.output.dialog.LeadHistoryDialog
 import com.barryburgle.gameapp.ui.output.dialog.LeadTimelineEvent
 import com.barryburgle.gameapp.ui.output.icon.LeadContactButtonIcon
+import com.barryburgle.gameapp.ui.recording.EnrichedRecordingReview
 import com.barryburgle.gameapp.ui.theme.AlertHigh
 import com.barryburgle.gameapp.ui.theme.AlertLow
 import com.barryburgle.gameapp.ui.theme.AlertMid
@@ -159,10 +160,12 @@ fun rememberLeadTimelineEvents(
     allDates: List<Date> = emptyList(),
     allPings: List<Ping> = emptyList(),
     allSentPings: List<SentPing> = emptyList(),
-    allPinPoints: List<PinPoint> = emptyList()
+    allPinPoints: List<PinPoint> = emptyList(),
+    enrichedRecordingReviews: List<EnrichedRecordingReview> = emptyList()
 ): List<LeadTimelineEvent> {
     return remember(
-        lead, allSessions, allSets, allDates, allPings, allSentPings, allPinPoints
+        lead, allSessions, allSets, allDates, allPings, allSentPings, allPinPoints,
+        enrichedRecordingReviews
     ) {
         LeadFilterService.buildLeadTimelineEvents(
             lead,
@@ -171,7 +174,8 @@ fun rememberLeadTimelineEvents(
             allDates,
             allPings,
             allSentPings,
-            allPinPoints
+            allPinPoints,
+            enrichedRecordingReviews
         )
     }
 }

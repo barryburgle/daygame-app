@@ -110,17 +110,18 @@ import com.barryburgle.gameapp.ui.input.dialog.DatePhaseEditDialog
 import com.barryburgle.gameapp.ui.input.dialog.SessionDialog
 import com.barryburgle.gameapp.ui.input.dialog.SetDialog
 import com.barryburgle.gameapp.ui.input.state.InputState
+import com.barryburgle.gameapp.ui.recording.rememberEnrichedRecordingReview
 import com.barryburgle.gameapp.ui.utilities.InsertInvite
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
 import com.barryburgle.gameapp.ui.utilities.dialog.DialogOverlayState
 import com.barryburgle.gameapp.ui.utilities.dialog.passInitialValue
 import com.barryburgle.gameapp.ui.utilities.selection.MultiChoiceButton
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 private val eventTypeChoiceValues = EventTypeEnum.getChoiceValues()
 private val recordedFilterIndex = eventTypeChoiceValues.size
@@ -197,6 +198,14 @@ fun InputScreen(
             emptySet()
         }
     }
+
+    val recordingReviewLinks = rememberEnrichedRecordingReview(
+        reviews = state.allRecordingReviews,
+        allLeads = state.allLeads,
+        allSessions = state.allSessions,
+        allSets = state.allSets,
+        allDates = state.allDates
+    )
 
     // TODO: the filtering logic for events with associated recordings now stays on the interface as written here below.
     // We want to migrate & refactor that in the future integrating the event-recordings selection in the method SwitchShowFlag of GameEvent
@@ -355,7 +364,8 @@ fun InputScreen(
                                             allDates = state.allDates,
                                             allPings = state.allPings,
                                             allSentPings = state.allSentPings,
-                                            allPinPoints = state.allPinPoints
+                                            allPinPoints = state.allPinPoints,
+                                            enrichedRecordingReviews = recordingReviewLinks
                                         )
                                     }
                                 }
@@ -408,7 +418,8 @@ fun InputScreen(
                                     allDates = state.allDates,
                                     allPings = state.allPings,
                                     allSentPings = state.allSentPings,
-                                    allPinPoints = state.allPinPoints
+                                    allPinPoints = state.allPinPoints,
+                                    enrichedRecordingReviews = recordingReviewLinks
                                 )
                             }
                         }

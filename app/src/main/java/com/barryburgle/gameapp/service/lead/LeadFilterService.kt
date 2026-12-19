@@ -10,6 +10,7 @@ import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
 import com.barryburgle.gameapp.ui.output.dialog.LeadTimelineEvent
 import com.barryburgle.gameapp.ui.output.dialog.LeadTimelineFlag
+import com.barryburgle.gameapp.ui.recording.EnrichedRecordingReview
 import java.time.OffsetDateTime
 
 class LeadFilterService {
@@ -23,7 +24,8 @@ class LeadFilterService {
             allDates: List<Date> = emptyList(),
             allPings: List<Ping> = emptyList(),
             allSentPings: List<SentPing> = emptyList(),
-            allPinPoints: List<PinPoint> = emptyList()
+            allPinPoints: List<PinPoint> = emptyList(),
+            enrichedRecordingReviews: List<EnrichedRecordingReview> = emptyList()
         ): List<LeadTimelineEvent> {
             val leadId = lead.id
             val events = mutableListOf<LeadTimelineEvent>()
@@ -113,7 +115,38 @@ class LeadFilterService {
                 )
             }
 
+            enrichedRecordingReviews
+                .filter { it.linkedLead?.id == leadId }
+                .forEach { link ->
+                    val timestamp = link.recordedAt?.toString()
+                        ?: link.review.recordingDate.orEmpty()
+                    if (timestamp.isNotBlank()) {
+                        val typeLabel = link.review.eventType.trim()
+                        val description = if (typeLabel.isBlank()) {
+                            "Recording review"
+                        } else {
+                            "Recording review · $typeLabel"
+                        }
+                        events += LeadTimelineEvent.ReviewEvent(
+                            timestamp = timestamp,
+                            description = description,
+                            review = link.review,
+                            preview = previewReviewBody(link.review.body)
+                        )
+                    }
+                }
+
             return events.sortedBy { parseTimestamp(it.timestamp) ?: OffsetDateTime.MIN }
+        }
+
+        private fun previewReviewBody(body: String?): String {
+            val singleLine = body
+                ?.lineSequence()
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.joinToString(" · ")
+                .orEmpty()
+            return if (singleLine.isBlank()) "(empty review)" else singleLine.take(160) + "..."
         }
 
         fun parseTimestamp(dateStr: String): OffsetDateTime? {

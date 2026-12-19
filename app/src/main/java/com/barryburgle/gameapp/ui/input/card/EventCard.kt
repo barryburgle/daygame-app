@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -60,7 +59,6 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -94,8 +92,11 @@ import com.barryburgle.gameapp.ui.input.dialog.MapDialog
 import com.barryburgle.gameapp.ui.input.dialog.shareEvent
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
 import com.barryburgle.gameapp.ui.input.liveSessionPulsingColor
-import com.barryburgle.gameapp.ui.output.LeadCard
+import com.barryburgle.gameapp.ui.output.Leadline
 import com.barryburgle.gameapp.ui.output.rememberLeadTimelineEvents
+import com.barryburgle.gameapp.ui.recording.EnrichedRecordingReview
+import com.barryburgle.gameapp.ui.recording.closestReviewLinkForLead
+import com.barryburgle.gameapp.ui.recording.toOpenReviewEvent
 import com.barryburgle.gameapp.ui.tool.dialog.ConfirmButton
 import com.barryburgle.gameapp.ui.tool.dialog.DismissButton
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
@@ -134,7 +135,8 @@ fun EventCard(
     allDates: List<Date> = emptyList(),
     allPings: List<Ping> = emptyList(),
     allSentPings: List<SentPing> = emptyList(),
-    allPinPoints: List<PinPoint> = emptyList()
+    allPinPoints: List<PinPoint> = emptyList(),
+    enrichedRecordingReviews: List<EnrichedRecordingReview> = emptyList()
 ) {
     val clipboardManager: ClipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
@@ -885,31 +887,36 @@ fun EventCard(
                         }
                         if (!AchievedChallenge::class.java.simpleName.equals(sortableGameEvent.classType)) {
                             Spacer(modifier = Modifier.height(7.dp))
-                            val semiOpaqueBackground = MaterialTheme.colorScheme.surface
                             CardSection {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(
-                                        modifier = Modifier.fillMaxWidth(0.85f)
-                                    ) {
-                                        if (leads == null || leads.isEmpty()) {
-                                            LittleBodyText("No leads")
-                                        } else {
-                                            LittleBodyText("Leads:")
-                                            Spacer(modifier = Modifier.height(7.dp))
-                                            LeadsRow(
-                                                semiOpaqueBackground,
-                                                leads,
-                                                onEvent,
-                                                allSessions,
-                                                allSets,
-                                                allDates,
-                                                allPings,
-                                                allSentPings,
-                                                allPinPoints
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    if (leads == null || leads.isEmpty()) {
+                                        LittleBodyText("No leads")
+                                    } else {
+                                        LittleBodyText("Leads:")
+                                        Spacer(modifier = Modifier.height(7.dp))
+                                        leads.forEach { lead ->
+                                            Leadline(
+                                                lead = lead,
+                                                events = rememberLeadTimelineEvents(
+                                                    lead = lead,
+                                                    allSessions = allSessions,
+                                                    allSets = allSets,
+                                                    allDates = allDates,
+                                                    allPings = allPings,
+                                                    allSentPings = allSentPings,
+                                                    allPinPoints = allPinPoints,
+                                                    enrichedRecordingReviews = enrichedRecordingReviews
+                                                ),
+                                                onEditClick = {
+                                                    onEvent(GameEvent.EditLead(lead, true))
+                                                    onEvent(GameEvent.ShowLeadDialog(false, false))
+                                                },
+                                                linkedReview = closestReviewLinkForLead(
+                                                    lead, enrichedRecordingReviews
+                                                )?.review,
+                                                onReviewAccess = { review ->
+                                                    onEvent(review.toOpenReviewEvent())
+                                                }
                                             )
                                         }
                                     }
@@ -1044,70 +1051,6 @@ private fun eventHeader(headerParts: List<String>) {
 }
 
 @Composable
-private fun LeadsRow(
-    semiOpaqueBackground: Color,
-    leads: List<Lead>,
-    onEvent: (GameEvent) -> Unit,
-    allSessions: List<AbstractSession> = emptyList(),
-    allSets: List<SingleSet> = emptyList(),
-    allDates: List<Date> = emptyList(),
-    allPings: List<Ping> = emptyList(),
-    allSentPings: List<SentPing> = emptyList(),
-    allPinPoints: List<PinPoint> = emptyList()
-) {
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(160.dp)
-            .drawWithContent {
-                drawContent()
-                drawRect(
-                    brush = getEventCardLeadsBrush(
-                        semiOpaqueBackground
-                    )
-                )
-            }, verticalAlignment = Alignment.CenterVertically
-    ) {
-        item {
-            Spacer(modifier = Modifier.width(15.dp))
-        }
-        for (lead in leads) {
-            item {
-                val localContext = LocalContext.current.applicationContext
-                val uriHandler = LocalUriHandler.current
-                LeadCard(
-                    lead = lead, events = rememberLeadTimelineEvents(
-                        lead = lead,
-                        allSessions = allSessions,
-                        allSets = allSets,
-                        allDates = allDates,
-                        allPings = allPings,
-                        allSentPings = allSentPings,
-                        allPinPoints = allPinPoints
-                    ), onEditClick = {
-                        onEvent(
-                            GameEvent.EditLead(
-                                lead, true
-                            )
-                        )
-                        onEvent(
-                            GameEvent.ShowLeadDialog(
-                                false, false
-                            )
-                        )
-                    })
-            }
-            item {
-                Spacer(modifier = Modifier.width(10.dp))
-            }
-        }
-        item {
-            Spacer(modifier = Modifier.width(35.dp))
-        }
-    }
-}
-
-@Composable
 fun DeleteConfirmationDialog(
     title: String, description: String, onConfirmRequest: () -> Unit, onDismissRequest: () -> Unit
 ) {
@@ -1132,19 +1075,4 @@ fun DeleteConfirmationDialog(
                 onDismissRequest()
             }
         })
-}
-
-fun getEventCardLeadsBrush(semiOpaqueBackground: Color): Brush {
-    return Brush.horizontalGradient(
-        0.0f to semiOpaqueBackground,
-        0.01f to semiOpaqueBackground.copy(alpha = 0.95f),
-        0.02f to semiOpaqueBackground.copy(alpha = 0.6f),
-        0.03f to semiOpaqueBackground.copy(alpha = 0.2f),
-        0.05f to semiOpaqueBackground.copy(alpha = 0f),
-        0.88f to semiOpaqueBackground.copy(alpha = 0f),
-        0.91f to semiOpaqueBackground.copy(alpha = 0.3f),
-        0.94f to semiOpaqueBackground.copy(alpha = 0.65f),
-        0.97f to semiOpaqueBackground.copy(alpha = 0.99f),
-        1.0f to semiOpaqueBackground
-    )
 }

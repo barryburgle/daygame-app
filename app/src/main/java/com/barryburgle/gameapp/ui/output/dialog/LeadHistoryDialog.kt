@@ -24,11 +24,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -55,6 +59,7 @@ import com.barryburgle.gameapp.R
 import com.barryburgle.gameapp.model.enums.CountryEnum
 import com.barryburgle.gameapp.model.enums.DateTypeEnum
 import com.barryburgle.gameapp.model.lead.Lead
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.service.lead.LeadFilterService
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
 import com.barryburgle.gameapp.ui.utilities.animation.AnimatedStaggeredItem
@@ -114,13 +119,21 @@ sealed class LeadTimelineEvent(
         override val description: String,
         override val flags: List<LeadTimelineFlag> = emptyList()
     ) : LeadTimelineEvent(timestamp, description, Icons.Default.ChatBubbleOutline, flags)
+
+    data class ReviewEvent(
+        override val timestamp: String,
+        override val description: String,
+        val review: RecordingReview,
+        val preview: String
+    ) : LeadTimelineEvent(timestamp, description, Icons.Default.EditNote)
 }
 
 @Composable
 fun LeadHistoryDialog(
     lead: Lead,
     events: List<LeadTimelineEvent>,
-    onDismissRequest: () -> Unit
+    onDismissRequest: () -> Unit,
+    onOpenReview: ((RecordingReview) -> Unit)? = null
 ) {
     TrackDialogOverlay()
     val clipboardManager = LocalClipboardManager.current
@@ -165,7 +178,11 @@ fun LeadHistoryDialog(
             if (events.isEmpty()) {
                 WavyPlaceholder("No lead history to show: it's time to ping her!")
             } else {
-                LeadTimelineView(events = events)
+                LeadTimelineView(
+                    events = events,
+                    onDismissRequest = onDismissRequest,
+                    onOpenReview = onOpenReview
+                )
             }
         }
     }
@@ -173,7 +190,11 @@ fun LeadHistoryDialog(
 
 
 @Composable
-private fun LeadTimelineView(events: List<LeadTimelineEvent>) {
+private fun LeadTimelineView(
+    events: List<LeadTimelineEvent>,
+    onDismissRequest: () -> Unit,
+    onOpenReview: ((RecordingReview) -> Unit)? = null
+) {
     if (events.isEmpty()) {
         return
     }
@@ -253,6 +274,13 @@ private fun LeadTimelineView(events: List<LeadTimelineEvent>) {
                                     }
                                 }
                         ) {
+                            val reviewEvent = event as? LeadTimelineEvent.ReviewEvent
+                            val reviewClick = if (reviewEvent != null && onOpenReview != null) {
+                                {
+                                    onDismissRequest()
+                                    onOpenReview(reviewEvent.review)
+                                }
+                            } else null
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.Top
@@ -281,6 +309,24 @@ private fun LeadTimelineView(events: List<LeadTimelineEvent>) {
                                     MediumTitleText(text = event.description)
                                     Spacer(modifier = Modifier.height(3.dp))
                                     LittleBodyText(text = formatDateDisplay(event.timestamp))
+                                    if (reviewEvent != null && reviewEvent.preview.isNotBlank()) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = reviewEvent.preview,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.7f),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+
+                                if (reviewEvent != null && reviewClick != null) {
+                                    IconShadowButton(
+                                        onClick = reviewClick,
+                                        imageVector = Icons.Default.PlayArrow,
+                                        contentDescription = "Play recording review"
+                                    )
                                 }
 
                                 if (event.flags.isNotEmpty()) {
@@ -480,6 +526,9 @@ fun buildLeadHistoryShareText(lead: Lead, events: List<LeadTimelineEvent>): Stri
             " (${event.flags.joinToString(", ") { it.label.lowercase() }})"
         } else ""
         builder.append("• ${formatDateDisplay(event.timestamp)} — ${event.description}$flags\n")
+        if (event is LeadTimelineEvent.ReviewEvent && event.preview.isNotBlank()) {
+            builder.append("  ${event.preview}\n")
+        }
     }
     return builder.toString().trimEnd()
 }

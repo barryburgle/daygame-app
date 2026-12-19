@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -39,6 +40,7 @@ import com.barryburgle.gameapp.model.enums.ContactTypeEnum
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
+import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.ui.output.dialog.LeadHistoryDialog
 import com.barryburgle.gameapp.ui.output.dialog.LeadTimelineEvent
@@ -54,6 +56,8 @@ fun Leadline(
     lead: Lead,
     events: List<LeadTimelineEvent> = emptyList(),
     onEditClick: (() -> Unit)? = null,
+    linkedReview: RecordingReview? = null,
+    onReviewAccess: ((RecordingReview) -> Unit)? = null,
     showCheckbox: Boolean = false,
     selectedPing: Ping? = null,
     sentPingsByLeadIdMap: Map<Long, List<SentPing>> = emptyMap(),
@@ -67,7 +71,13 @@ fun Leadline(
         LeadHistoryDialog(
             lead = lead,
             events = events,
-            onDismissRequest = { showHistoryDialog = false }
+            onDismissRequest = { showHistoryDialog = false },
+            onOpenReview = onReviewAccess?.let { accessReview ->
+                { review ->
+                    showHistoryDialog = false
+                    accessReview(review)
+                }
+            }
         )
     }
 
@@ -159,6 +169,13 @@ fun Leadline(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(end = 4.dp)
             ) {
+                if (linkedReview != null && onReviewAccess != null) {
+                    IconShadowButton(
+                        onClick = { onReviewAccess(linkedReview) },
+                        imageVector = Icons.Default.EditNote,
+                        contentDescription = "Open linked recording review"
+                    )
+                }
                 if (onEditClick != null) {
                     IconShadowButton(
                         onClick = onEditClick,
