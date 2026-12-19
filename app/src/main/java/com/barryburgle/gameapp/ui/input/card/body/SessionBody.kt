@@ -35,7 +35,8 @@ fun SessionBody(
     recordingState: RecordingState = RecordingState(),
     recordings: List<EventRecording> = emptyList(),
     recordingsEnabled: Boolean = false,
-    legacySearchStatus: LegacyRecordingSearchStatus = LegacyRecordingSearchStatus.DISABLED
+    legacySearchStatus: LegacyRecordingSearchStatus = LegacyRecordingSearchStatus.DISABLED,
+    onMapClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -120,7 +121,8 @@ fun SessionBody(
                 abstractSession.sessionTime,
                 leads,
                 onEvent,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                onMapClick = onMapClick
             )
         }
     }

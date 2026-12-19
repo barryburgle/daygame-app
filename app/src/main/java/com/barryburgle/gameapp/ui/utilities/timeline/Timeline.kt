@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,7 +71,8 @@ fun Timeline(
     sessionDuration: Long,
     leads: List<Lead>,
     onEvent: (GameEvent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMapClick: (() -> Unit)? = null
 ) {
     val setPainter = rememberVectorPainter(ImageVector.vectorResource(id = R.drawable.set_action))
     val convoPainter =
@@ -100,7 +102,7 @@ fun Timeline(
         ) {
             Canvas(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .weight(1f)
                     .height(32.dp)
                     .pointerInput(pinPoints, sessionDuration) {
                         detectTapGestures { tapOffset ->
@@ -196,6 +198,14 @@ fun Timeline(
                         }
                     }
                 }
+            }
+            if (onMapClick != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                IconShadowButton(
+                    onClick = onMapClick,
+                    imageVector = Icons.Default.Map,
+                    contentDescription = "Map"
+                )
             }
         }
 

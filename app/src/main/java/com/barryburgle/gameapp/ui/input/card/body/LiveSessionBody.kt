@@ -39,7 +39,8 @@ fun LiveSessionBody(
     legacySearchStatus: LegacyRecordingSearchStatus = LegacyRecordingSearchStatus.DISABLED,
     pinPoints: List<PinPoint>,
     leads: List<Lead>,
-    pullOClockReminderInterval: Int
+    pullOClockReminderInterval: Int,
+    onMapClick: (() -> Unit)? = null
 ) {
     var setsCount = abstractSession.sets + liveSessionLeads
     var convosCount = abstractSession.convos + liveSessionLeads
@@ -131,7 +132,8 @@ fun LiveSessionBody(
             sessionTime,
             leads,
             onEvent,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            onMapClick = onMapClick
         )
     }
     EventRecordingsSection(

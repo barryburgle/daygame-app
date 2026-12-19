@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.PersonAddAlt1
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
@@ -835,7 +834,8 @@ fun EventCard(
                                     legacySearchStatus,
                                     pinPoints,
                                     leads,
-                                    pullOClockReminderInterval
+                                    pullOClockReminderInterval,
+                                    onMapClick = { showMapDialog = true }
                                 )
                             } else if (AbstractSession::class.java.simpleName.equals(
                                     sortableGameEvent.classType
@@ -852,7 +852,8 @@ fun EventCard(
                                     recordingState,
                                     allRecordings,
                                     recordingsEnabled,
-                                    legacySearchStatus
+                                    legacySearchStatus,
+                                    onMapClick = { showMapDialog = true }
                                 )
                             }
                             if (SingleSet::class.java.simpleName.equals(sortableGameEvent.classType)) {
@@ -919,22 +920,6 @@ fun EventCard(
                                                 }
                                             )
                                         }
-                                    }
-                                    if (AbstractSession::class.java.simpleName.equals(
-                                            sortableGameEvent.classType
-                                        ) || SingleSet::class.java.simpleName.equals(
-                                            sortableGameEvent.classType
-                                        ) || isLiveSession
-                                    ) {
-                                        // TODO: we should move this button on the right end side of the pinpoints timeline bar, but this means
-                                        // that we then need to introduce a showMapDialog flag on state and switch it through GameEvent
-                                        IconShadowButton(
-                                            onClick = {
-                                                showMapDialog = true
-                                            },
-                                            imageVector = Icons.Default.Map,
-                                            contentDescription = "Map"
-                                        )
                                     }
                                 }
                             }
