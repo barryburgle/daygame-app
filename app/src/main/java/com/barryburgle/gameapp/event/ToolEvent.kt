@@ -44,6 +44,10 @@ sealed interface ToolEvent : GenericEvent {
     data class SetRecordingsFolder(val recordingsFolder: String) : ToolEvent
     object SwitchRecordingsEnabled : ToolEvent
     object SwitchSyncLegacyRecordingsFolder : ToolEvent
+    object SwitchNoiseSuppressionEnabled : ToolEvent
+    data class SetNoiseSuppressionIntensity(val intensity: Int) : ToolEvent
+    object SwitchAudioCompressionEnabled : ToolEvent
+    data class SetAudioCompressionIntensity(val intensity: Int) : ToolEvent
     object SwitchShowLegacyRecordingsWarning : ToolEvent
     data class SetLegacyRecordingsFolder(val legacyRecordingsFolder: String) : ToolEvent
     object ResetLegacyRecordingsFolder : ToolEvent

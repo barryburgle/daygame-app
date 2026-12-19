@@ -27,6 +27,7 @@ import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.event.RecordingReviewEvent
 import com.barryburgle.gameapp.model.challenge.AchievedChallenge
 import com.barryburgle.gameapp.model.date.Date
+import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectIntensityEnum
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.enums.ChallengeSortType
 import com.barryburgle.gameapp.model.enums.DateSortType
@@ -38,6 +39,7 @@ import com.barryburgle.gameapp.model.enums.SessionSortType
 import com.barryburgle.gameapp.model.enums.SetSortType
 import com.barryburgle.gameapp.model.game.SortableGameEvent
 import com.barryburgle.gameapp.model.pinpoint.PinPointTypeEnum
+import com.barryburgle.gameapp.model.recording.ActiveRecordingReviewSession
 import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
 import com.barryburgle.gameapp.model.session.AbstractSession
@@ -52,6 +54,7 @@ import com.barryburgle.gameapp.service.date.DateService
 import com.barryburgle.gameapp.service.recording.RecordingReviewService
 import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.service.set.SetService
+import com.barryburgle.gameapp.ui.CombineEight
 import com.barryburgle.gameapp.ui.CombineNineteen
 import com.barryburgle.gameapp.ui.CombineFive
 import com.barryburgle.gameapp.ui.CombineNine
@@ -442,17 +445,29 @@ class InputViewModel(
     private val _recordingsFolder = settingDao.getRecordingsFolder()
     private val _syncLegacyRecordings = settingDao.getSyncLegacyRecordings()
     private val _legacyRecordingsFolder = settingDao.getLegacyRecordingsFolder()
-    private val _recordingsSettings = combine(
+    private val _noiseSuppressionEnabled = settingDao.getNoiseSuppressionEnabled()
+    private val _noiseSuppressionIntensity = settingDao.getNoiseSuppressionIntensity()
+    private val _audioCompressionEnabled = settingDao.getAudioCompressionEnabled()
+    private val _audioCompressionIntensity = settingDao.getAudioCompressionIntensity()
+    private val _recordingsSettings = CombineEight(
         _recordingsEnabled,
         _recordingsFolder,
         _syncLegacyRecordings,
-        _legacyRecordingsFolder
-    ) { recordingsEnabled, recordingsFolder, syncLegacyRecordings, legacyRecordingsFolder ->
+        _legacyRecordingsFolder,
+        _noiseSuppressionEnabled,
+        _noiseSuppressionIntensity,
+        _audioCompressionEnabled,
+        _audioCompressionIntensity
+    ) { recordingsEnabled, recordingsFolder, syncLegacyRecordings, legacyRecordingsFolder, noiseSuppressionEnabled, noiseSuppressionIntensity, audioCompressionEnabled, audioCompressionIntensity ->
         RecordingsSettingsState(
             recordingsEnabled = recordingsEnabled.toBoolean(),
             recordingsFolder = recordingsFolder,
             syncLegacyRecordings = syncLegacyRecordings.toBoolean(),
-            legacyRecordingsFolder = legacyRecordingsFolder
+            legacyRecordingsFolder = legacyRecordingsFolder,
+            noiseSuppressionEnabled = noiseSuppressionEnabled.toBoolean(),
+            noiseSuppressionIntensity = AudioPlaybackEffectIntensityEnum.fromKey(noiseSuppressionIntensity).value,
+            audioCompressionEnabled = audioCompressionEnabled.toBoolean(),
+            audioCompressionIntensity = AudioPlaybackEffectIntensityEnum.fromKey(audioCompressionIntensity).value
         )
     }
 
@@ -569,6 +584,10 @@ class InputViewModel(
             recordingsFolder = recordingsSettings.recordingsFolder,
             syncLegacyRecordings = recordingsSettings.syncLegacyRecordings,
             legacyRecordingsFolder = recordingsSettings.legacyRecordingsFolder,
+            noiseSuppressionEnabled = recordingsSettings.noiseSuppressionEnabled,
+            noiseSuppressionIntensity = recordingsSettings.noiseSuppressionIntensity,
+            audioCompressionEnabled = recordingsSettings.audioCompressionEnabled,
+            audioCompressionIntensity = recordingsSettings.audioCompressionIntensity,
             recordingState = recordingState.copy(
                 triggerPullOClockWithRecordingsEnable = dialogSettings.triggerPullOClockWithRecordingsEnable,
                 stopRecordingOnNewEntryEnable = dialogSettings.stopRecordingOnNewEntryEnable

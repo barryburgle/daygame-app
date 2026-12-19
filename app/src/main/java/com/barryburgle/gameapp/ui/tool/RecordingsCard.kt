@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.barryburgle.gameapp.dao.setting.SettingDao
 import com.barryburgle.gameapp.event.ToolEvent
+import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectIntensityEnum
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
 import com.barryburgle.gameapp.service.recording.RecordingService
@@ -45,6 +46,7 @@ import com.barryburgle.gameapp.ui.utilities.setting.SliderSetting
 import com.barryburgle.gameapp.ui.utilities.setting.SwitchSetting
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
+import com.barryburgle.gameapp.ui.utilities.text.title.SmallTitleText
 
 @ExperimentalMaterial3Api
 @Composable
@@ -223,6 +225,43 @@ fun RecordingsCard(
                 micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             }
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        SwitchSetting(
+            "Noise suppression",
+            state.noiseSuppressionEnabled,
+            description = "Reduce background noise during playback. The original recording file is never modified"
+        ) {
+            onEvent(ToolEvent.SwitchNoiseSuppressionEnabled)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        SliderSetting(
+            "Noise suppression intensity",
+            "How strongly background noise is reduced during playback",
+            state.noiseSuppressionIntensity,
+            AudioPlaybackEffectIntensityEnum.getRange(),
+            labels = AudioPlaybackEffectIntensityEnum.getLabels()
+        ) {
+            onEvent(ToolEvent.SetNoiseSuppressionIntensity(it))
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        SwitchSetting(
+            "Audio compression",
+            state.audioCompressionEnabled,
+            description = "Even out loudness during playback by compressing the dynamic range. The original recording file is never modified"
+        ) {
+            onEvent(ToolEvent.SwitchAudioCompressionEnabled)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        SliderSetting(
+            "Audio compression intensity",
+            "How strongly the playback volume is compressed",
+            state.audioCompressionIntensity,
+            AudioPlaybackEffectIntensityEnum.getRange(),
+            labels = AudioPlaybackEffectIntensityEnum.getLabels()
+        ) {
+            onEvent(ToolEvent.SetAudioCompressionIntensity(it))
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         // a folder for a feature that is off is noise
         if (state.recordingsEnabled) {
             Spacer(modifier = Modifier.height(8.dp))

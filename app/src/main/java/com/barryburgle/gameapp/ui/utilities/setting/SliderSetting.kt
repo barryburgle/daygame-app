@@ -20,6 +20,7 @@ fun SliderSetting(
     description: String? = null,
     sliderCurrentValue: Int,
     valueRange: IntRange,
+    labels: List<String> = AudioRecordingQualityEnum.getLabels(),
     onCheckedChange: (Int) -> Unit
 ) {
     Row(
@@ -46,7 +47,7 @@ fun SliderSetting(
             DiscreteLevelSlider(
                 sliderCurrentValue,
                 valueRange,
-                AudioRecordingQualityEnum.getLabels(),
+                labels,
                 onCheckedChange
             )
         }

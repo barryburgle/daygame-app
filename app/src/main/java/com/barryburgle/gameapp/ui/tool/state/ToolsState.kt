@@ -5,6 +5,7 @@ import com.barryburgle.gameapp.model.challenge.AchievedChallenge
 import com.barryburgle.gameapp.model.date.Date
 import com.barryburgle.gameapp.model.date.DateModel
 import com.barryburgle.gameapp.model.date.DatePhase
+import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectIntensityEnum
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.enums.ThemeEnum
 import com.barryburgle.gameapp.model.lead.Lead
@@ -48,6 +49,10 @@ data class ToolsState(
     var recordingsFolder: String = SettingDao.DEFAULT_RECORDINGS_FOLDER,
     var recordingsEnabled: Boolean = false,
     var syncLegacyRecordings: Boolean = false,
+    var noiseSuppressionEnabled: Boolean = false,
+    var noiseSuppressionIntensity: Int = AudioPlaybackEffectIntensityEnum.getDefault().value,
+    var audioCompressionEnabled: Boolean = false,
+    var audioCompressionIntensity: Int = AudioPlaybackEffectIntensityEnum.getDefault().value,
     var showLegacyRecordingsWarning: Boolean = false,
     var legacyRecordingsFolder: String = SettingDao.DEFAULT_LEGACY_RECORDINGS_FOLDER,
     override var allSessions: List<AbstractSession> = emptyList(),
