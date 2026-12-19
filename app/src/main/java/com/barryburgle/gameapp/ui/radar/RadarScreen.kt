@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -49,12 +50,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.event.RadarEvent
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
 import com.barryburgle.gameapp.service.exchange.DataExchangeService
 import com.barryburgle.gameapp.ui.input.RadarLeadDialog
+import com.barryburgle.gameapp.ui.input.RecordingReviewPlayerOverlay
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
 import com.barryburgle.gameapp.ui.output.Leadline
@@ -62,6 +66,10 @@ import com.barryburgle.gameapp.ui.output.dialog.LeadHistoryDialog
 import com.barryburgle.gameapp.ui.output.rememberLeadTimelineEvents
 import com.barryburgle.gameapp.ui.radar.dialog.PingEditDialog
 import com.barryburgle.gameapp.ui.radar.state.RadarState
+import com.barryburgle.gameapp.ui.recording.RecordingReviewCard
+import com.barryburgle.gameapp.ui.recording.closestReviewLinkForLead
+import com.barryburgle.gameapp.ui.recording.rememberEnrichedRecordingReview
+import com.barryburgle.gameapp.ui.recording.toOpenReviewEvent
 import com.barryburgle.gameapp.ui.theme.AlertHigh
 import com.barryburgle.gameapp.ui.theme.AlertLow
 import com.barryburgle.gameapp.ui.theme.AlertMid
@@ -79,11 +87,21 @@ import com.barryburgle.gameapp.ui.utilities.text.title.MediumTitleText
 fun RadarScreen(
     state: RadarState,
     onEvent: (RadarEvent) -> Unit,
+    onGameEvent: (GameEvent) -> Unit,
     spaceFromLeft: Dp,
     spaceFromTop: Dp,
-    spaceFromBottom: Dp
+    spaceFromBottom: Dp,
+    bottomBarHeight: Dp = 0.dp
 ) {
     var historyLead by remember { mutableStateOf<Lead?>(null) }
+    val enrichedRecordingReview = rememberEnrichedRecordingReview(
+        reviews = state.allRecordingReviews,
+        allLeads = state.allLeads,
+        allSessions = state.allSessions,
+        allSets = state.allSets,
+        allDates = state.allDates
+    )
+    val reviewPagerState = rememberPagerState(pageCount = { enrichedRecordingReview.size })
     var leadSearchQuery by remember { mutableStateOf("") }
     val filteredLeads = remember(state.allLeads, leadSearchQuery) {
         if (leadSearchQuery.isBlank()) state.allLeads
@@ -127,45 +145,15 @@ fun RadarScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .offset(y = spaceFromTop - 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            Spacer(modifier = Modifier.height(40.dp))
-            Row {
-                Spacer(
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.background)
-                        .width(spaceFromLeft)
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = spaceFromLeft),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth(0.83f)) {
-                        MediumTitleText("Flight control", true)
-                        LittleBodyText("Create, send and track your pings here. Every ping is a horizontally scrollable card that can contain text, link and media")
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        IconShadowButton(
-                            onClick = { onEvent(RadarEvent.ShowPingEditDialog) },
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Add ping"
-                        )
-                    }
-                }
-            }
-        }
-
-        item {
-            if (state.allPings.isEmpty()) {
-                Row {
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .offset(y = spaceFromTop - 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                Row(modifier = Modifier.fillMaxWidth()) {
                     Spacer(
                         modifier = Modifier
                             .background(MaterialTheme.colorScheme.background)
@@ -173,249 +161,363 @@ fun RadarScreen(
                     )
                     Column(
                         modifier = Modifier
-                            .height(100.dp)
                             .fillMaxWidth()
-                            .padding(end = spaceFromLeft),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                            .padding(end = spaceFromLeft)
                     ) {
-                        WavyPlaceholder("Add some pings, they will come handy!")
-                    }
-                }
-            } else {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                    ) {
-                        DottedHorizontalPager(
-                            items = state.allPings,
-                            modifier = Modifier
-                                .fillMaxWidth(0.9f)
-                                .clipToBounds(),
-                            pageSpacing = 4.dp,
-                            pagerState = pagerState
-                        ) { ping, _ ->
-                            HorizontallyPagedCard(
-                                title = ping.title,
-                                description = ping.body,
-                                clickableLink = ping.webUrl,
-                                backgroundMediaLocalUrl = ping.localMediaUri,
-                                firstActionButtonIcon = Icons.Default.ContentCopy,
-                                onFirstActionButtonClick = {
-                                    systemClipboard.setPrimaryClip(
-                                        getClipData(
-                                            context,
-                                            ping.title,
-                                            ping.body,
-                                            ping.webUrl,
-                                            ping.localMediaUri
-                                        )
-                                    )
-                                    Toast.makeText(
-                                        context, "Ping copied to clipboard", Toast.LENGTH_SHORT
-                                    ).show()
-                                },
-                                onShareActionButtonClick = {
-                                    val shareableText = getShareableText(ping.body, ping.webUrl)
-                                    val sendIntent = Intent().apply {
-                                        if (!ping.localMediaUri.isNullOrBlank()) {
-                                            val imageUri = Uri.parse(ping.localMediaUri)
-                                            action = Intent.ACTION_SEND
-                                            putExtra(Intent.EXTRA_STREAM, imageUri)
-                                            if (shareableText.isNotBlank()) {
-                                                putExtra(Intent.EXTRA_TEXT, shareableText)
-                                            }
-                                            type = "image/*"
-                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                        } else {
-                                            action = Intent.ACTION_SEND
-                                            putExtra(Intent.EXTRA_TEXT, shareableText)
-                                            type = "text/plain"
-                                        }
-                                    }
-                                    val shareIntent = Intent.createChooser(sendIntent, null)
-                                    context.startActivity(shareIntent)
-                                },
-                                onTouchToEditClick = {
-                                    onEvent(RadarEvent.EditPing(ping))
-                                })
+                        Spacer(modifier = Modifier.height(40.dp))
+                        MediumTitleText("Listen back", true)
+                        Spacer(modifier = Modifier.height(5.dp))
+                        LittleBodyText(
+                            "Here you can find your recordings reviews",
+                            Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        if (enrichedRecordingReview.isEmpty()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(90.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                WavyPlaceholder("No recording reviews yet")
+                            }
+                        } else {
+                            DottedHorizontalPager(
+                                items = enrichedRecordingReview,
+                                modifier = Modifier
+                                    .fillMaxWidth(0.95f)
+                                    .height(215.dp)
+                                    .clipToBounds(),
+                                pageSpacing = 4.dp,
+                                pagerState = reviewPagerState
+                            ) { enrichedRecordingReview, _ ->
+                                RecordingReviewCard(
+                                    enrichedRecordingReview = enrichedRecordingReview,
+                                    onClick = {
+                                        onGameEvent(enrichedRecordingReview.review.toOpenReviewEvent())
+                                    },
+                                    onLeadClick = { lead -> historyLead = lead },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .fillMaxHeight()
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
 
-        item {
-            Row(modifier = Modifier.padding(start = spaceFromLeft, end = spaceFromLeft)) {
-                LittleBodyText(
-                    "Select your ping by scrolling the ping cards, and the list of leads will refresh exactly telling you which leads you already sent this ping to and which you didn't",
-                    Modifier.fillMaxWidth()
-                )
-            }
-        }
-
-        item {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = spaceFromLeft, end = spaceFromLeft),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth(0.9f)) {
-                        MediumTitleText("Leads", true)
-                        Spacer(modifier = Modifier.height(5.dp))
-                        LittleBodyText(
-                            "Tick a box and the app will copy the ping to your clipboard, open the contact link and save the lead as pinged",
-                            Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(5.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(
-                                onClick = { onEvent(RadarEvent.SwitchShowLeadLegend) },
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(
-                                    imageVector = if (state.showLeadsLegend) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
-                                    contentDescription = "Leads legend",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.height(50.dp)
-                                )
-                            }
-                            LittleBodyText(
-                                "Show leads color legend",
-                                italic = true
+            item {
+                Row {
+                    Spacer(
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.background)
+                            .width(spaceFromLeft)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = spaceFromLeft),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth(0.83f)) {
+                            MediumTitleText("Flight control", true)
+                            LittleBodyText("Create, send and track your pings here. Every ping is a horizontally scrollable card that can contain text, link and media")
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            IconShadowButton(
+                                onClick = { onEvent(RadarEvent.ShowPingEditDialog) },
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Add ping"
                             )
                         }
                     }
                 }
-                BasicAnimatedVisibility(
-                    visibilityFlag = state.showLeadsLegend,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(
-                            start = spaceFromLeft,
-                            end = spaceFromLeft,
-                            top = 4.dp,
-                            bottom = 4.dp
-                        ),
-                        horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically
+            }
+
+            item {
+                if (state.allPings.isEmpty()) {
+                    Row {
+                        Spacer(
+                            modifier = Modifier
+                                .background(MaterialTheme.colorScheme.background)
+                                .width(spaceFromLeft)
+                        )
+                        Column(
+                            modifier = Modifier
+                                .height(100.dp)
+                                .fillMaxWidth()
+                                .padding(end = spaceFromLeft),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            WavyPlaceholder("Add some pings, they will come handy!")
+                        }
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        FlightControlLegendLead("0 - 4 days ago", AlertLow)
-                        Spacer(modifier = Modifier.width(18.dp))
-                        FlightControlLegendLead("5 - 7 days ago", AlertMid)
-                        Spacer(modifier = Modifier.width(18.dp))
-                        FlightControlLegendLead("8 + days ago", AlertHigh)
+                        Row(
+                            horizontalArrangement = Arrangement.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                        ) {
+                            DottedHorizontalPager(
+                                items = state.allPings,
+                                modifier = Modifier
+                                    .fillMaxWidth(0.9f)
+                                    .clipToBounds(),
+                                pageSpacing = 4.dp,
+                                pagerState = pagerState
+                            ) { ping, _ ->
+                                HorizontallyPagedCard(
+                                    title = ping.title,
+                                    description = ping.body,
+                                    clickableLink = ping.webUrl,
+                                    backgroundMediaLocalUrl = ping.localMediaUri,
+                                    firstActionButtonIcon = Icons.Default.ContentCopy,
+                                    onFirstActionButtonClick = {
+                                        systemClipboard.setPrimaryClip(
+                                            getClipData(
+                                                context,
+                                                ping.title,
+                                                ping.body,
+                                                ping.webUrl,
+                                                ping.localMediaUri
+                                            )
+                                        )
+                                        Toast.makeText(
+                                            context, "Ping copied to clipboard", Toast.LENGTH_SHORT
+                                        ).show()
+                                    },
+                                    onShareActionButtonClick = {
+                                        val shareableText = getShareableText(ping.body, ping.webUrl)
+                                        val sendIntent = Intent().apply {
+                                            if (!ping.localMediaUri.isNullOrBlank()) {
+                                                val imageUri = Uri.parse(ping.localMediaUri)
+                                                action = Intent.ACTION_SEND
+                                                putExtra(Intent.EXTRA_STREAM, imageUri)
+                                                if (shareableText.isNotBlank()) {
+                                                    putExtra(Intent.EXTRA_TEXT, shareableText)
+                                                }
+                                                type = "image/*"
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            } else {
+                                                action = Intent.ACTION_SEND
+                                                putExtra(Intent.EXTRA_TEXT, shareableText)
+                                                type = "text/plain"
+                                            }
+                                        }
+                                        val shareIntent = Intent.createChooser(sendIntent, null)
+                                        context.startActivity(shareIntent)
+                                    },
+                                    onTouchToEditClick = {
+                                        onEvent(RadarEvent.EditPing(ping))
+                                    })
+                            }
+                        }
                     }
                 }
             }
-        }
 
-        item {
-            Row(
-                modifier = Modifier
-                    .padding(start = spaceFromLeft, end = spaceFromLeft)
-                    .fillMaxHeight()
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(2.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(0.1f))
-                        .border(
-                            width = 2.dp,
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = CircleShape
-                        )
-                ) {
-                    WavyTextComponent(
-                        value = leadSearchQuery,
-                        placeholder = "lead name",
-                        singleLine = true,
-                        disableDelete = true,
-                        firstCustomActionIcon = if (leadSearchQuery.isBlank()) Icons.Default.Search else Icons.Default.Clear,
-                        firstCustomAction = {
-                            if (leadSearchQuery.isNotBlank()) {
-                                leadSearchQuery = ""
-                            }
-                        },
-                        onValueChange = { leadSearchQuery = it }
+            item {
+                Row(modifier = Modifier.padding(start = spaceFromLeft, end = spaceFromLeft)) {
+                    LittleBodyText(
+                        "Select your ping by scrolling the ping cards, and the list of leads will refresh exactly telling you which leads you already sent this ping to and which you didn't",
+                        Modifier.fillMaxWidth()
                     )
                 }
             }
-        }
 
-        items(
-            count = filteredLeads.size, key = { index -> filteredLeads[index].id }) { index ->
-            val lead = filteredLeads[index]
-            val relativeIndex =
-                (index - listState.firstVisibleItemIndex).coerceAtLeast(0)
-            Row {
-                Spacer(
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.background)
-                        .width(spaceFromLeft)
-                )
-                Box(
-                    modifier = Modifier
-                        .padding(end = spaceFromLeft)
-                ) {
-                    AnimatedStaggeredItem(index = relativeIndex) {
-                        Leadline(
-                            lead = lead,
-                            events = rememberLeadTimelineEvents(
-                                lead = lead,
-                                allSessions = state.allSessions,
-                                allSets = state.allSets,
-                                allDates = state.allDates,
-                                allPings = state.allPings,
-                                allSentPings = state.allSentPings,
-                                allPinPoints = state.allPinPoints
+            item {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = spaceFromLeft, end = spaceFromLeft),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth(0.9f)) {
+                            MediumTitleText("Leads", true)
+                            Spacer(modifier = Modifier.height(5.dp))
+                            LittleBodyText(
+                                "Tick a box and the app will copy the ping to your clipboard, open the contact link and save the lead as pinged",
+                                Modifier.fillMaxWidth()
+                            )
+                            Spacer(modifier = Modifier.height(5.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = { onEvent(RadarEvent.SwitchShowLeadLegend) },
+                                    modifier = Modifier.size(24.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (state.showLeadsLegend) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
+                                        contentDescription = "Leads legend",
+                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        modifier = Modifier.height(50.dp)
+                                    )
+                                }
+                                LittleBodyText(
+                                    "Show leads color legend",
+                                    italic = true
+                                )
+                            }
+                        }
+                    }
+                    BasicAnimatedVisibility(
+                        visibilityFlag = state.showLeadsLegend,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(
+                                start = spaceFromLeft,
+                                end = spaceFromLeft,
+                                top = 4.dp,
+                                bottom = 4.dp
                             ),
-                            onEditClick = { onEvent(RadarEvent.EditLead(lead, true)) },
-                            showCheckbox = true,
-                            selectedPing = state.allPings.getOrNull(pagerState.currentPage),
-                            sentPingsByLeadIdMap = sentPingsByLeadIdMap,
-                            pingsByIdMap = pingsByIdMap,
-                            onEvent = onEvent,
-                            onClick = { historyLead = lead }
+                            horizontalArrangement = Arrangement.Start,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FlightControlLegendLead("0 - 4 days ago", AlertLow)
+                            Spacer(modifier = Modifier.width(18.dp))
+                            FlightControlLegendLead("5 - 7 days ago", AlertMid)
+                            Spacer(modifier = Modifier.width(18.dp))
+                            FlightControlLegendLead("8 + days ago", AlertHigh)
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier
+                        .padding(start = spaceFromLeft, end = spaceFromLeft)
+                        .fillMaxHeight()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(2.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary.copy(0.1f))
+                            .border(
+                                width = 2.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = CircleShape
+                            )
+                    ) {
+                        WavyTextComponent(
+                            value = leadSearchQuery,
+                            placeholder = "lead name",
+                            singleLine = true,
+                            disableDelete = true,
+                            firstCustomActionIcon = if (leadSearchQuery.isBlank()) Icons.Default.Search else Icons.Default.Clear,
+                            firstCustomAction = {
+                                if (leadSearchQuery.isNotBlank()) {
+                                    leadSearchQuery = ""
+                                }
+                            },
+                            onValueChange = { leadSearchQuery = it }
                         )
                     }
                 }
             }
+
+            items(
+                count = filteredLeads.size, key = { index -> filteredLeads[index].id }) { index ->
+                val lead = filteredLeads[index]
+                val relativeIndex =
+                    (index - listState.firstVisibleItemIndex).coerceAtLeast(0)
+                Row {
+                    Spacer(
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.background)
+                            .width(spaceFromLeft)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .padding(end = spaceFromLeft)
+                    ) {
+                        AnimatedStaggeredItem(
+                            index = relativeIndex,
+                            startScale = 0.97f,
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow,
+                            slideFromLeftDistance = 18.dp
+                        ) {
+                            val closestReview = closestReviewLinkForLead(lead, enrichedRecordingReview)
+                            Leadline(
+                                lead = lead,
+                                events = rememberLeadTimelineEvents(
+                                    lead = lead,
+                                    allSessions = state.allSessions,
+                                    allSets = state.allSets,
+                                    allDates = state.allDates,
+                                    allPings = state.allPings,
+                                    allSentPings = state.allSentPings,
+                                    allPinPoints = state.allPinPoints,
+                                    enrichedRecordingReviews = enrichedRecordingReview
+                                ),
+                                onEditClick = { onEvent(RadarEvent.EditLead(lead, true)) },
+                                linkedReview = closestReview?.review,
+                                onReviewAccess = { review ->
+                                    onGameEvent(review.toOpenReviewEvent())
+                                },
+                                showCheckbox = true,
+                                selectedPing = state.allPings.getOrNull(pagerState.currentPage),
+                                sentPingsByLeadIdMap = sentPingsByLeadIdMap,
+                                pingsByIdMap = pingsByIdMap,
+                                onEvent = onEvent,
+                                onClick = { historyLead = lead }
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                Spacer(
+                    modifier = Modifier
+                        .height(spaceFromTop + spaceFromBottom + 120.dp)
+                )
+            }
         }
 
-        item {
-            Spacer(
-                modifier = Modifier
-                    .height(spaceFromTop + spaceFromBottom + 120.dp)
+        val selectedHistoryLead = historyLead
+        if (selectedHistoryLead != null) {
+            LeadHistoryDialog(
+                lead = selectedHistoryLead,
+                events = rememberLeadTimelineEvents(
+                    lead = selectedHistoryLead,
+                    allSessions = state.allSessions,
+                    allSets = state.allSets,
+                    allDates = state.allDates,
+                    allPings = state.allPings,
+                    allSentPings = state.allSentPings,
+                    allPinPoints = state.allPinPoints,
+                    enrichedRecordingReviews = enrichedRecordingReview
+                ),
+                onDismissRequest = { historyLead = null },
+                onOpenReview = { review ->
+                    onGameEvent(review.toOpenReviewEvent())
+                }
             )
         }
-    }
 
-    val selectedHistoryLead = historyLead
-    if (selectedHistoryLead != null) {
-        LeadHistoryDialog(
-            lead = selectedHistoryLead,
-            events = rememberLeadTimelineEvents(
-                lead = selectedHistoryLead,
-                allSessions = state.allSessions,
-                allSets = state.allSets,
-                allDates = state.allDates,
-                allPings = state.allPings,
-                allSentPings = state.allSentPings,
-                allPinPoints = state.allPinPoints
-            ),
-            onDismissRequest = { historyLead = null }
+        // TODO: share this overlay host and its playback state with Input through one
+        //  centralized recordings playback coordinator instead of duplicating it here.
+        RecordingReviewPlayerOverlay(
+            session = state.activeRecordingReviewSession,
+            existingReview = state.activeRecordingReview,
+            recordingState = state.recordingState,
+            bottomBarHeight = bottomBarHeight,
+            onEvent = onGameEvent,
+            modifier = Modifier.zIndex(10f)
         )
     }
 }

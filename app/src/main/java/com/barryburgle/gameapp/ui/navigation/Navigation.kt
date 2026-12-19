@@ -63,6 +63,7 @@ fun Navigation(
     inputOnEvent: (GameEvent) -> Unit,
     outputOnEvent: (OutputEvent) -> Unit,
     radarOnEvent: (RadarEvent) -> Unit,
+    radarOnGameEvent: (GameEvent) -> Unit,
     statsOnEvent: (StatsEvent) -> Unit,
     toolOnEvent: (ToolEvent) -> Unit
 ) {
@@ -195,9 +196,11 @@ fun Navigation(
                 RadarScreen(
                     state = radarState,
                     onEvent = radarOnEvent,
+                    onGameEvent = radarOnGameEvent,
                     spaceFromLeft = spaceFromLeft,
                     spaceFromTop = spaceFromTop,
-                    spaceFromBottom = spaceFromBottom
+                    spaceFromBottom = spaceFromBottom,
+                    bottomBarHeight = padding.calculateBottomPadding()
                 )
             }
             composable(route = Screen.StatsScreen.route, enterTransition = {

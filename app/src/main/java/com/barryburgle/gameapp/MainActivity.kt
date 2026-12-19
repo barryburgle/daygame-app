@@ -121,7 +121,9 @@ class MainActivity : ComponentActivity() {
                         it.setDao,
                         it.pingDao,
                         it.sentPingDao,
-                        it.pinPointDao
+                        it.pinPointDao,
+                        it.recordingReviewDao,
+                        applicationContext
                     )
                 } as T
             }
@@ -226,6 +228,7 @@ class MainActivity : ComponentActivity() {
                     inputOnEvent = inputViewModel::onEvent,
                     outputOnEvent = outputViewModel::onEvent,
                     radarOnEvent = radarViewModel::onEvent,
+                    radarOnGameEvent = radarViewModel::onGameEvent,
                     statsOnEvent = statsViewModel::onEvent,
                     toolOnEvent = toolViewModel::onEvent
                 )

@@ -2166,6 +2166,9 @@ class InputViewModel(
         }
     }
 
+    // TODO: Input and Radar currently keep separate review/playback state and commands. Extract
+    //  this handling (session persistence + recorder commands) into one centralized recordings
+    //  playback coordinator shared by both screens.
     private val recordingReviewSaveMutex = Mutex()
 
     private fun persistRecordingReview(review: RecordingReview) {
