@@ -32,24 +32,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.event.RadarEvent
+import com.barryburgle.gameapp.model.date.Date
 import com.barryburgle.gameapp.model.enums.ContactTypeEnum
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
 import com.barryburgle.gameapp.model.recording.RecordingReview
+import com.barryburgle.gameapp.model.session.AbstractSession
+import com.barryburgle.gameapp.model.session.PinPoint
+import com.barryburgle.gameapp.model.set.SingleSet
 import com.barryburgle.gameapp.service.FormatService
+import com.barryburgle.gameapp.service.lead.LeadFilterService
 import com.barryburgle.gameapp.ui.output.dialog.LeadHistoryDialog
 import com.barryburgle.gameapp.ui.output.dialog.LeadTimelineEvent
 import com.barryburgle.gameapp.ui.output.icon.LeadContactButtonIcon
+import com.barryburgle.gameapp.ui.recording.EnrichedRecordingReview
+import com.barryburgle.gameapp.ui.theme.AlertHigh
+import com.barryburgle.gameapp.ui.theme.AlertLow
+import com.barryburgle.gameapp.ui.theme.AlertMid
 import com.barryburgle.gameapp.ui.utilities.animation.VerticalProgressBarBrush
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
 import com.barryburgle.gameapp.ui.utilities.getClipData
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.MediumTitleText
+import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
 
 @Composable
 fun Leadline(
@@ -240,4 +252,64 @@ fun Leadline(
             }
         }
     }
+}
+
+@Composable
+fun rememberLeadTimelineEvents(
+    lead: Lead,
+    allSessions: List<AbstractSession> = emptyList(),
+    allSets: List<SingleSet> = emptyList(),
+    allDates: List<Date> = emptyList(),
+    allPings: List<Ping> = emptyList(),
+    allSentPings: List<SentPing> = emptyList(),
+    allPinPoints: List<PinPoint> = emptyList(),
+    enrichedRecordingReviews: List<EnrichedRecordingReview> = emptyList()
+): List<LeadTimelineEvent> {
+    return remember(
+        lead, allSessions, allSets, allDates, allPings, allSentPings, allPinPoints,
+        enrichedRecordingReviews
+    ) {
+        LeadFilterService.buildLeadTimelineEvents(
+            lead,
+            allSessions,
+            allSets,
+            allDates,
+            allPings,
+            allSentPings,
+            allPinPoints,
+            enrichedRecordingReviews
+        )
+    }
+}
+
+@Composable
+fun getLeadAlertColor(lead: Lead): Color {
+    val daysDifference = getLeadDaysFromNow(lead)
+    if (lead.insertTime.isEmpty()) {
+        return AlertHigh
+    }
+    if (daysDifference > 7) {
+        return AlertHigh
+    }
+    if (daysDifference > 4) {
+        return AlertMid
+    }
+    return AlertLow
+}
+
+@Composable
+private fun getLeadDaysFromNow(lead: Lead): Long {
+    if (lead.insertTime.isEmpty()) {
+        return 0L
+    }
+    return getDaysFromNow(lead.insertTime)
+}
+
+@Composable
+fun getDaysFromNow(
+    date: String
+): Long {
+    val formattedTime = FormatService.parseDate(date.substring(0, 16) + "Z")
+    val daysDifference = ChronoUnit.DAYS.between(formattedTime, OffsetDateTime.now())
+    return daysDifference
 }

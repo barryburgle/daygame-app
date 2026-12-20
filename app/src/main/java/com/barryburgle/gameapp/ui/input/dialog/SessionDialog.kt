@@ -1,15 +1,18 @@
 package com.barryburgle.gameapp.ui.input.dialog
 
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
@@ -29,19 +32,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.event.GameEvent
+import com.barryburgle.gameapp.model.enums.CountryEnum
+import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.service.EntityService
 import com.barryburgle.gameapp.ui.input.CounterColumn
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyTextComponent
 import com.barryburgle.gameapp.ui.input.state.InputState
-import com.barryburgle.gameapp.ui.output.LeadCard
-import com.barryburgle.gameapp.ui.output.rememberLeadTimelineEvents
+import com.barryburgle.gameapp.ui.output.getLeadAlertColor
 import com.barryburgle.gameapp.ui.tool.dialog.ConfirmButton
 import com.barryburgle.gameapp.ui.tool.dialog.DismissButton
 import com.barryburgle.gameapp.ui.utilities.DialogConstant
+import com.barryburgle.gameapp.ui.utilities.animation.VerticalProgressBarBrush
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
 import com.barryburgle.gameapp.ui.utilities.dialog.DialogFormSectionDescription
 import com.barryburgle.gameapp.ui.utilities.dialog.DialogTimeFormSection
 import com.barryburgle.gameapp.ui.utilities.dialog.TrackDialogOverlay
+import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -142,29 +148,14 @@ fun SessionDialog(
                         modifier = Modifier.width(DialogConstant.LEAD_COLUMN_WIDTH),
                         verticalArrangement = Arrangement.Top
                     ) {
-                        for (lead in state.leads) {
-                            Box(modifier = Modifier.clickable {
-                                Toast.makeText(
-                                    localContext,
-                                    "Please edit the lead from session card",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }) {
-                                LeadCard(
-                                    lead = lead,
-                                    events = rememberLeadTimelineEvents(
-                                        lead = lead,
-                                        allSessions = state.allSessions,
-                                        allSets = state.allSets,
-                                        allDates = state.allDates,
-                                        allPings = state.allPings,
-                                        allSentPings = state.allSentPings,
-                                        allPinPoints = state.allPinPoints
-                                    ),
-                                    onEditClick = {}, // Dropping any edit lead support from session dialog -> The user should be able to edit the lead by the LeadCard edit button
-                                    shortCut = true
-                                )
-                            }
+                        state.leads.forEachIndexed { index, lead ->
+                            SessionLeadCard(
+                                lead = lead,
+                                onClick = {
+                                    onEvent(GameEvent.EditLead(lead, false, index))
+                                    onEvent(GameEvent.ShowLeadDialog(true, false))
+                                }
+                            )
                             Spacer(
                                 modifier = Modifier.height(5.dp)
                             )
@@ -256,4 +247,47 @@ fun SessionDialog(
                 onEvent(GameEvent.HideDialog)
             }
         })
+}
+
+@Composable
+private fun SessionLeadCard(
+    lead: Lead,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (lead.name.isBlank()) return
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .shadow(
+                elevation = 10.dp, shape = MaterialTheme.shapes.large
+            )
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(5.dp)
+                )
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .width(8.dp)
+                    .background(
+                        brush = VerticalProgressBarBrush(getLeadAlertColor(lead)),
+                        shape = RoundedCornerShape(4.dp)
+                    )
+            ) {}
+            Spacer(modifier = Modifier.width(8.dp))
+            val shortLeadTitle =
+                lead.name.take(6) + "... " + CountryEnum.getFlagByAlpha3(lead.nationality) + " " + lead.age.toString()
+            LittleBodyText(shortLeadTitle)
+        }
+    }
 }
