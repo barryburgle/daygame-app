@@ -1,5 +1,6 @@
 package com.barryburgle.gameapp.ui.tool
 
+import android.os.Environment
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +35,7 @@ import com.barryburgle.gameapp.ui.utilities.setting.SwitchSetting
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
 import kotlinx.coroutines.launch
+import java.io.File
 
 @Composable
 fun BackupCard(
@@ -51,8 +54,15 @@ fun BackupCard(
             containerColor = MaterialTheme.colorScheme.surface
         ), shape = MaterialTheme.shapes.large
     ) {
-        val textFieldColumnWidth = 230.dp
         val localContext = LocalContext.current.applicationContext
+        val backupFolderPath =
+            "/storage/emulated/0/${state.backupFolder}"
+        val backupFolderExists = remember(state.backupFolder) {
+            File(
+                Environment.getExternalStorageDirectory(),
+                "${state.backupFolder}"
+            ).exists()
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -113,7 +123,11 @@ fun BackupCard(
                             state.backupFolder,
                             "backup folder",
                             folderPicker,
-                            "The backup folder will be created and managed directly under the export folder: /storage/emulated/0/${state.exportFolder}/${state.backupFolder}"
+                            if (backupFolderExists) {
+                                "The backup folder is managed directly under the export folder: $backupFolderPath"
+                            } else {
+                                "Warning: the selected backup folder does not exist. Please select again another backup folder"
+                            }
                         ) {
                             onEvent(ToolEvent.SetBackupFolder(it))
                         }

@@ -116,7 +116,7 @@ class DataExchangeService {
                     recordingReviewCsvService.getBackupFileName(),
                     state.allSettings,
                     settingCsvService.getBackupFileName(),
-                    state.exportFolder + "/" + state.backupFolder,
+                    state.backupFolder,
                     true,
                     state.lastBackup
                 )
@@ -587,66 +587,66 @@ class DataExchangeService {
             try {
                 val importSessionsFileName =
                     if (!fromBackupFolder) state.importSessionsFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "session"
                     )
                 val importLeadsFileName =
                     if (!fromBackupFolder) state.importLeadsFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "lead"
                     )
                 val importDatesFileName =
                     if (!fromBackupFolder) state.importDatesFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "date"
                     )
                 val importSetsFileName =
                     if (!fromBackupFolder) state.importSetsFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "set"
                     )
                 val importChallengesFileName =
                     if (!fromBackupFolder) state.importChallengesFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "challenge"
                     )
                 val importPinPointsFileName =
                     if (!fromBackupFolder) state.importPinPointsFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "pinpoint"
                     )
                 val importPingsFileName =
                     if (!fromBackupFolder) state.importPingsFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "ping"
                     )
                 val importSentPingsFileName =
                     if (!fromBackupFolder) state.importSentPingsFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "sent_ping"
                     )
                 val importDatePhasesFileName =
                     if (!fromBackupFolder) state.importDatePhasesFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "date_phase"
                     )
                 val importDateModelsFileName =
                     if (!fromBackupFolder) state.importDateModelsFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "date_model"
                     )
                 val importRecordingReviewsFileName =
                     if (!fromBackupFolder) state.importRecordingReviewsFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "recording_review"
                     )
                 val importSettingsFileName =
                     if (!fromBackupFolder) state.importSettingsFileName else csvFindService.getLastFilenameInFolder(
-                        state.importFolder + "/" + state.backupFolder,
+                        state.backupFolder,
                         "setting"
                     )
                 val importFolder =
-                    if (!fromBackupFolder) state.importFolder else state.importFolder + "/" + state.backupFolder
+                    if (!fromBackupFolder) state.importFolder else state.backupFolder
                 val allImported = import(
                     importSessionsFileName,
                     importLeadsFileName,
