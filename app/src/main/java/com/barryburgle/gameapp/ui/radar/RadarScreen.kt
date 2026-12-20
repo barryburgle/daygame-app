@@ -443,39 +443,31 @@ fun RadarScreen(
                         modifier = Modifier
                             .padding(end = spaceFromLeft)
                     ) {
-                        AnimatedStaggeredItem(
-                            index = relativeIndex,
-                            startScale = 0.97f,
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                            slideFromLeftDistance = 18.dp
-                        ) {
-                            val closestReview = closestReviewLinkForLead(lead, enrichedRecordingReview)
-                            Leadline(
+                        val closestReview = closestReviewLinkForLead(lead, enrichedRecordingReview)
+                        Leadline(
+                            lead = lead,
+                            events = rememberLeadTimelineEvents(
                                 lead = lead,
-                                events = rememberLeadTimelineEvents(
-                                    lead = lead,
-                                    allSessions = state.allSessions,
-                                    allSets = state.allSets,
-                                    allDates = state.allDates,
-                                    allPings = state.allPings,
-                                    allSentPings = state.allSentPings,
-                                    allPinPoints = state.allPinPoints,
-                                    enrichedRecordingReviews = enrichedRecordingReview
-                                ),
-                                onEditClick = { onEvent(RadarEvent.EditLead(lead, true)) },
-                                linkedReview = closestReview?.review,
-                                onReviewAccess = { review ->
-                                    onGameEvent(review.toOpenReviewEvent())
-                                },
-                                showCheckbox = true,
-                                selectedPing = state.allPings.getOrNull(pagerState.currentPage),
-                                sentPingsByLeadIdMap = sentPingsByLeadIdMap,
-                                pingsByIdMap = pingsByIdMap,
-                                onEvent = onEvent,
-                                onClick = { historyLead = lead }
-                            )
-                        }
+                                allSessions = state.allSessions,
+                                allSets = state.allSets,
+                                allDates = state.allDates,
+                                allPings = state.allPings,
+                                allSentPings = state.allSentPings,
+                                allPinPoints = state.allPinPoints,
+                                enrichedRecordingReviews = enrichedRecordingReview
+                            ),
+                            onEditClick = { onEvent(RadarEvent.EditLead(lead, true)) },
+                            linkedReview = closestReview?.review,
+                            onReviewAccess = { review ->
+                                onGameEvent(review.toOpenReviewEvent())
+                            },
+                            showCheckbox = true,
+                            selectedPing = state.allPings.getOrNull(pagerState.currentPage),
+                            sentPingsByLeadIdMap = sentPingsByLeadIdMap,
+                            pingsByIdMap = pingsByIdMap,
+                            onEvent = onEvent,
+                            onClick = { historyLead = lead }
+                        )
                     }
                 }
             }
