@@ -9,5 +9,6 @@ data class BottomNavigationItem(
     val hasNews: Boolean,
     val badgeCount: Int? = null,
     val destinationScreen: String,
-    var selected: Boolean = false
+    var selected: Boolean = false,
+    val label: String
 )

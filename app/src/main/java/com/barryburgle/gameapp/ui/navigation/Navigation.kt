@@ -50,7 +50,7 @@ import com.barryburgle.gameapp.ui.tool.ToolsScreen
 import com.barryburgle.gameapp.ui.tool.isNewerVersion
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 
-private val NavigationBarContentHeight = 50.dp
+private val NavigationBarContentHeight = 75.dp
 
 @SuppressLint("ComposableDestinationInComposeScope")
 @Composable
@@ -78,29 +78,34 @@ fun Navigation(
             icon = painterResource(R.drawable.home),
             modifier = Modifier.size(22.dp),
             hasNews = false,
-            destinationScreen = Screen.InputScreen.route
+            destinationScreen = Screen.InputScreen.route,
+            label = "Home"
         ), BottomNavigationItem(
             icon = painterResource(R.drawable.chart),
             modifier = Modifier.size(22.dp),
             hasNews = false,
-            destinationScreen = Screen.OutputScreen.route
+            destinationScreen = Screen.OutputScreen.route,
+            label = "Stats"
         ), BottomNavigationItem(
             icon = painterResource(R.drawable.radar),
             modifier = Modifier.size(22.dp),
             hasNews = false,
-            destinationScreen = Screen.RadarScreen.route
+            destinationScreen = Screen.RadarScreen.route,
+            label = "Radar"
         ), BottomNavigationItem(
             icon = painterResource(R.drawable.badge),
             modifier = Modifier.size(22.dp),
             hasNews = false,
-            destinationScreen = Screen.StatsScreen.route
+            destinationScreen = Screen.StatsScreen.route,
+            label = "Results"
         ), BottomNavigationItem(
             icon = painterResource(R.drawable.settings),
             modifier = Modifier.size(22.dp),
             hasNews = currentVersion != null && isNewerVersion(
                 currentVersion, toolState.latestAvailable
             ),
-            destinationScreen = Screen.ToolScreen.route
+            destinationScreen = Screen.ToolScreen.route,
+            label = "Settings"
         )
     )
 
@@ -125,34 +130,39 @@ fun Navigation(
                             currentDestination?.hierarchy?.any { it.route == item.destinationScreen } == true
                         val selectedColor =
                             if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
-                        NavigationBarItem(selected = isSelected, onClick = {
-                            if (!isSelected) {
-                                navController.navigate(item.destinationScreen) {
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            }
-                        }, icon = {
-                            BadgedBox(
-                                badge = {
-                                    if (item.badgeCount != null) {
-                                        Badge {
-                                            Text(
-                                                text = item.badgeCount.toString()
-                                            )
-                                        }
-                                    } else if (item.hasNews) {
-                                        Badge()
+                        NavigationBarItem(
+                            selected = isSelected, onClick = {
+                                if (!isSelected) {
+                                    navController.navigate(item.destinationScreen) {
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
-                                }) {
-                                Icon(
-                                    painter = item.icon,
-                                    contentDescription = item.hashCode().toString(),
-                                    tint = selectedColor,
-                                    modifier = item.modifier
-                                )
-                            }
-                        })
+                                }
+                            },
+                            label = {
+                                Text(item.label, color = selectedColor)
+                            },
+                            icon = {
+                                BadgedBox(
+                                    badge = {
+                                        if (item.badgeCount != null) {
+                                            Badge {
+                                                Text(
+                                                    text = item.badgeCount.toString()
+                                                )
+                                            }
+                                        } else if (item.hasNews) {
+                                            Badge()
+                                        }
+                                    }) {
+                                    Icon(
+                                        painter = item.icon,
+                                        contentDescription = item.hashCode().toString(),
+                                        tint = selectedColor,
+                                        modifier = item.modifier
+                                    )
+                                }
+                            })
                     }
                 }
             }
