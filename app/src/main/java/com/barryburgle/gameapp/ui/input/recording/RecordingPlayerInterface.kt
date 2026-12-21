@@ -27,6 +27,15 @@ fun RecordingPlayerInterface(
     isThisPlaying: Boolean,
     dateTimeText: String,
     modifier: Modifier = Modifier,
+    noiseSuppressionEnabled: Boolean = false,
+    noiseSuppressionPercent: Int = 50,
+    audioCompressionEnabled: Boolean = false,
+    audioCompressionPercent: Int = 50,
+    onToggleNoiseSuppression: () -> Unit = {},
+    onNoiseSuppressionPercentChange: (Int) -> Unit = {},
+    onToggleAudioCompression: () -> Unit = {},
+    onAudioCompressionPercentChange: (Int) -> Unit = {},
+    showEffectControls: Boolean = true,
     markers: List<RecordingNoteMarker> = emptyList(),
     onMarkerClick: (RecordingNoteMarker) -> Unit = {}
 ) {
@@ -35,6 +44,23 @@ fun RecordingPlayerInterface(
             .fillMaxWidth()
             .padding(5.dp)
     ) {
+        if (showEffectControls) {
+            CompactPlaybackEffectControl(
+                label = "Noise",
+                enabled = noiseSuppressionEnabled,
+                percent = noiseSuppressionPercent,
+                onEnabledChange = onToggleNoiseSuppression,
+                onPercentChange = onNoiseSuppressionPercentChange
+            )
+            CompactPlaybackEffectControl(
+                label = "Compress",
+                enabled = audioCompressionEnabled,
+                percent = audioCompressionPercent,
+                onEnabledChange = onToggleAudioCompression,
+                onPercentChange = onAudioCompressionPercentChange
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+        }
         WavyProgressSlider(
             value = animatedProgress,
             onValueChange = sliderOnValueChange,
@@ -47,7 +73,7 @@ fun RecordingPlayerInterface(
             markers = markers,
             onMarkerClick = onMarkerClick
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()

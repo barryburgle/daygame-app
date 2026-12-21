@@ -16,20 +16,22 @@ import com.barryburgle.gameapp.dao.setting.SettingDao
 import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.event.RadarEvent
 import com.barryburgle.gameapp.event.RecordingReviewEvent
+import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent
 import com.barryburgle.gameapp.model.enums.RecordingActionEnum
 import com.barryburgle.gameapp.model.ping.SentPing
 import com.barryburgle.gameapp.model.recording.ActiveRecordingReviewSession
 import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
+import com.barryburgle.gameapp.model.setting.Setting
 import com.barryburgle.gameapp.service.recording.RecordingReviewService
 import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.ui.CombineFiftheen
 import com.barryburgle.gameapp.ui.CombineFour
+import com.barryburgle.gameapp.ui.CombineSix
 import com.barryburgle.gameapp.ui.radar.state.RadarState
 import com.barryburgle.gameapp.ui.utilities.dialog.passInitialValue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -38,7 +40,11 @@ import kotlinx.coroutines.sync.withLock
 
 private data class RadarRecordingsSettings(
     val recordingsEnabled: Boolean = false,
-    val recordingsFolder: String = ""
+    val recordingsFolder: String = "",
+    val noiseSuppressionEnabled: Boolean = false,
+    val noiseSuppressionPercent: Int = AudioPlaybackEffectPercent.getDefault(),
+    val audioCompressionEnabled: Boolean = false,
+    val audioCompressionPercent: Int = AudioPlaybackEffectPercent.getDefault()
 )
 
 // TODO: Radar duplicates the recording-review session, persistence and playback command handling
@@ -74,13 +80,25 @@ class RadarViewModel(
     private val _backupActive = settingDao.getBackupActiveFlag()
     private val _recordingsEnabled = settingDao.getRecordingsEnabled()
     private val _recordingsFolder = settingDao.getRecordingsFolder()
-    private val _recordingsSettings = combine(
+    private val _noiseSuppressionEnabled = settingDao.getNoiseSuppressionEnabled()
+    private val _noiseSuppressionPercent = settingDao.getNoiseSuppressionPercent()
+    private val _audioCompressionEnabled = settingDao.getAudioCompressionEnabled()
+    private val _audioCompressionPercent = settingDao.getAudioCompressionPercent()
+    private val _recordingsSettings = CombineSix(
         _recordingsEnabled,
-        _recordingsFolder
-    ) { recordingsEnabled, recordingsFolder ->
+        _recordingsFolder,
+        _noiseSuppressionEnabled,
+        _noiseSuppressionPercent,
+        _audioCompressionEnabled,
+        _audioCompressionPercent
+    ) { recordingsEnabled, recordingsFolder, noiseSuppressionEnabled, noiseSuppressionPercent, audioCompressionEnabled, audioCompressionPercent ->
         RadarRecordingsSettings(
             recordingsEnabled = recordingsEnabled.toBoolean(),
-            recordingsFolder = recordingsFolder
+            recordingsFolder = recordingsFolder,
+            noiseSuppressionEnabled = noiseSuppressionEnabled.toBoolean(),
+            noiseSuppressionPercent = AudioPlaybackEffectPercent.fromStored(noiseSuppressionPercent),
+            audioCompressionEnabled = audioCompressionEnabled.toBoolean(),
+            audioCompressionPercent = AudioPlaybackEffectPercent.fromStored(audioCompressionPercent)
         )
     }
 
@@ -131,6 +149,10 @@ class RadarViewModel(
             allRecordingReviews = allRecordingReviews,
             recordingsEnabled = recordingsSettings.recordingsEnabled,
             recordingsFolder = recordingsSettings.recordingsFolder,
+            noiseSuppressionEnabled = recordingsSettings.noiseSuppressionEnabled,
+            noiseSuppressionPercent = recordingsSettings.noiseSuppressionPercent,
+            audioCompressionEnabled = recordingsSettings.audioCompressionEnabled,
+            audioCompressionPercent = recordingsSettings.audioCompressionPercent,
             recordingState = recordingState
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), RadarState())
@@ -492,6 +514,52 @@ class RadarViewModel(
             is GameEvent.SetPlaybackPosition -> {
                 if (RecordingService.state.value.state.isPlaying()) {
                     seekPlayback(event.positionMs)
+                }
+            }
+
+            is GameEvent.SwitchNoiseSuppressionEnabled -> {
+                val enabled = state.value.noiseSuppressionEnabled
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.NOISE_SUPPRESSION_ENABLED_ID,
+                            enabled.not().toString()
+                        )
+                    )
+                }
+            }
+
+            is GameEvent.SetNoiseSuppressionPercent -> {
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.NOISE_SUPPRESSION_PERCENT_ID,
+                            AudioPlaybackEffectPercent.sanitize(event.percent).toString()
+                        )
+                    )
+                }
+            }
+
+            is GameEvent.SwitchAudioCompressionEnabled -> {
+                val enabled = state.value.audioCompressionEnabled
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.AUDIO_COMPRESSION_ENABLED_ID,
+                            enabled.not().toString()
+                        )
+                    )
+                }
+            }
+
+            is GameEvent.SetAudioCompressionPercent -> {
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.AUDIO_COMPRESSION_PERCENT_ID,
+                            AudioPlaybackEffectPercent.sanitize(event.percent).toString()
+                        )
+                    )
                 }
             }
 

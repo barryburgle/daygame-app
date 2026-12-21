@@ -83,6 +83,10 @@ sealed interface GameEvent : GenericEvent {
     object TapPlaybackPause : GameEvent
     data class SetPlaybackPosition(val positionMs: Int) : GameEvent
     data class TapRecordingDelete(val filePath: String) : GameEvent
+    object SwitchNoiseSuppressionEnabled : GameEvent
+    data class SetNoiseSuppressionPercent(val percent: Int) : GameEvent
+    object SwitchAudioCompressionEnabled : GameEvent
+    data class SetAudioCompressionPercent(val percent: Int) : GameEvent
 
     data class SetStickingPoints(val stickingPoints: String) : GameEvent
     data class SetLiveStickingPoints(

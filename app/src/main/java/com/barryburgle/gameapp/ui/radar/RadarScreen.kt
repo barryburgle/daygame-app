@@ -509,6 +509,10 @@ fun RadarScreen(
             recordingState = state.recordingState,
             bottomBarHeight = bottomBarHeight,
             onEvent = onGameEvent,
+            noiseSuppressionEnabled = state.noiseSuppressionEnabled,
+            noiseSuppressionPercent = state.noiseSuppressionPercent,
+            audioCompressionEnabled = state.audioCompressionEnabled,
+            audioCompressionPercent = state.audioCompressionPercent,
             modifier = Modifier.zIndex(10f)
         )
     }

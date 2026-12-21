@@ -2,6 +2,7 @@ package com.barryburgle.gameapp.ui.input
 
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.event.RecordingReviewEvent
+import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent
 import com.barryburgle.gameapp.model.recording.ActiveRecordingReviewSession
 import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.recording.RecordingState
@@ -80,7 +82,8 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 val ReviewPlayerHandleHeight = 22.dp
-val ReviewPlayerPanelHeight = 200.dp
+val ReviewPlayerPanelHeight = 264.dp
+val CollapsedReviewPlayerPanelHeight = 200.dp
 
 // TODO: Input and Radar currently keep separate review player state while sharing this
 //  presentational overlay. Later this should depend on one centralized recordings playback
@@ -92,7 +95,11 @@ fun RecordingReviewPlayerOverlay(
     recordingState: RecordingState,
     bottomBarHeight: Dp,
     onEvent: (GameEvent) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    noiseSuppressionEnabled: Boolean = false,
+    noiseSuppressionPercent: Int = AudioPlaybackEffectPercent.getDefault(),
+    audioCompressionEnabled: Boolean = false,
+    audioCompressionPercent: Int = AudioPlaybackEffectPercent.getDefault()
 ) {
     if (session == null) return
     val localContext = LocalContext.current.applicationContext
@@ -245,12 +252,6 @@ fun RecordingReviewPlayerOverlay(
     val previousExpandedHeight = (screenHeightDp * 0.78f).coerceAtLeast(360.dp)
     val expandedHeight = previousExpandedHeight * 0.75f
     val handleHeight = ReviewPlayerHandleHeight
-    // The lower player panel is the fixed part of the sheet: it never moves while the
-    // review notes open and close above it. Without a playable recording it is not shown at all.
-    val playerPanelHeight = if (playbackAvailable) ReviewPlayerPanelHeight else 0.dp
-    val notesExpandedHeight =
-        (expandedHeight - handleHeight - playerPanelHeight).coerceAtLeast(120.dp)
-
     // A single 0..1 fraction drives the height of the notes area, so pressing the arrow,
     // dragging the pill and settling after a fling all share the exact same animation.
     var isCollapsed by remember(
@@ -258,6 +259,19 @@ fun RecordingReviewPlayerOverlay(
         session.eventType,
         session.eventId
     ) { mutableStateOf(session.isCollapsed) }
+
+    val showEffectControls = !isCollapsed
+    val targetPlayerPanelHeight = when {
+        !playbackAvailable -> 0.dp
+        showEffectControls -> ReviewPlayerPanelHeight
+        else -> CollapsedReviewPlayerPanelHeight
+    }
+    val playerPanelHeight by animateDpAsState(
+        targetValue = targetPlayerPanelHeight,
+        label = "reviewPlayerPanelHeight"
+    )
+    val notesExpandedHeight =
+        (expandedHeight - handleHeight - playerPanelHeight).coerceAtLeast(120.dp)
     val expandFraction = remember {
         Animatable(if (session.isCollapsed) 0f else 1f)
     }
@@ -533,6 +547,23 @@ fun RecordingReviewPlayerOverlay(
                             isThisPlaying = isThisPlaying,
                             dateTimeText = recordingDateTimeText,
                             animatedProgress = animatedProgress,
+                            noiseSuppressionEnabled = noiseSuppressionEnabled,
+                            noiseSuppressionPercent = noiseSuppressionPercent,
+                            audioCompressionEnabled = audioCompressionEnabled,
+                            audioCompressionPercent = audioCompressionPercent,
+                            onToggleNoiseSuppression = {
+                                onEvent(GameEvent.SwitchNoiseSuppressionEnabled)
+                            },
+                            onNoiseSuppressionPercentChange = {
+                                onEvent(GameEvent.SetNoiseSuppressionPercent(it))
+                            },
+                            onToggleAudioCompression = {
+                                onEvent(GameEvent.SwitchAudioCompressionEnabled)
+                            },
+                            onAudioCompressionPercentChange = {
+                                onEvent(GameEvent.SetAudioCompressionPercent(it))
+                            },
+                            showEffectControls = showEffectControls,
                             markers = markers,
                             onMarkerClick = onMarkerClick,
                             modifier = Modifier.align(Alignment.BottomCenter)

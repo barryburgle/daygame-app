@@ -6,7 +6,7 @@ import com.barryburgle.gameapp.model.challenge.Challenge
 import com.barryburgle.gameapp.model.date.Date
 import com.barryburgle.gameapp.model.date.DateModel
 import com.barryburgle.gameapp.model.date.DatePhase
-import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectIntensityEnum
+import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.enums.ChallengeSortType
 import com.barryburgle.gameapp.model.enums.DateSortType
@@ -155,9 +155,9 @@ data class InputState(
     var syncLegacyRecordings: Boolean = false,
     var legacyRecordingsFolder: String = SettingDao.DEFAULT_LEGACY_RECORDINGS_FOLDER,
     var noiseSuppressionEnabled: Boolean = false,
-    var noiseSuppressionIntensity: Int = AudioPlaybackEffectIntensityEnum.getDefault().value,
+    var noiseSuppressionPercent: Int = AudioPlaybackEffectPercent.getDefault(),
     var audioCompressionEnabled: Boolean = false,
-    var audioCompressionIntensity: Int = AudioPlaybackEffectIntensityEnum.getDefault().value,
+    var audioCompressionPercent: Int = AudioPlaybackEffectPercent.getDefault(),
     val recordingState: RecordingState = RecordingState(),
     val recordings: List<String> = emptyList(),
     val activeRecordingReviewSession: ActiveRecordingReviewSession? = null,

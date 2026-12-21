@@ -27,7 +27,7 @@ import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.event.RecordingReviewEvent
 import com.barryburgle.gameapp.model.challenge.AchievedChallenge
 import com.barryburgle.gameapp.model.date.Date
-import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectIntensityEnum
+import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.enums.ChallengeSortType
 import com.barryburgle.gameapp.model.enums.DateSortType
@@ -42,6 +42,7 @@ import com.barryburgle.gameapp.model.pinpoint.PinPointTypeEnum
 import com.barryburgle.gameapp.model.recording.ActiveRecordingReviewSession
 import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
+import com.barryburgle.gameapp.model.setting.Setting
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.model.set.SingleSet
@@ -446,28 +447,28 @@ class InputViewModel(
     private val _syncLegacyRecordings = settingDao.getSyncLegacyRecordings()
     private val _legacyRecordingsFolder = settingDao.getLegacyRecordingsFolder()
     private val _noiseSuppressionEnabled = settingDao.getNoiseSuppressionEnabled()
-    private val _noiseSuppressionIntensity = settingDao.getNoiseSuppressionIntensity()
+    private val _noiseSuppressionPercent = settingDao.getNoiseSuppressionPercent()
     private val _audioCompressionEnabled = settingDao.getAudioCompressionEnabled()
-    private val _audioCompressionIntensity = settingDao.getAudioCompressionIntensity()
+    private val _audioCompressionPercent = settingDao.getAudioCompressionPercent()
     private val _recordingsSettings = CombineEight(
         _recordingsEnabled,
         _recordingsFolder,
         _syncLegacyRecordings,
         _legacyRecordingsFolder,
         _noiseSuppressionEnabled,
-        _noiseSuppressionIntensity,
+        _noiseSuppressionPercent,
         _audioCompressionEnabled,
-        _audioCompressionIntensity
-    ) { recordingsEnabled, recordingsFolder, syncLegacyRecordings, legacyRecordingsFolder, noiseSuppressionEnabled, noiseSuppressionIntensity, audioCompressionEnabled, audioCompressionIntensity ->
+        _audioCompressionPercent
+    ) { recordingsEnabled, recordingsFolder, syncLegacyRecordings, legacyRecordingsFolder, noiseSuppressionEnabled, noiseSuppressionPercent, audioCompressionEnabled, audioCompressionPercent ->
         RecordingsSettingsState(
             recordingsEnabled = recordingsEnabled.toBoolean(),
             recordingsFolder = recordingsFolder,
             syncLegacyRecordings = syncLegacyRecordings.toBoolean(),
             legacyRecordingsFolder = legacyRecordingsFolder,
             noiseSuppressionEnabled = noiseSuppressionEnabled.toBoolean(),
-            noiseSuppressionIntensity = AudioPlaybackEffectIntensityEnum.fromKey(noiseSuppressionIntensity).value,
+            noiseSuppressionPercent = AudioPlaybackEffectPercent.fromStored(noiseSuppressionPercent),
             audioCompressionEnabled = audioCompressionEnabled.toBoolean(),
-            audioCompressionIntensity = AudioPlaybackEffectIntensityEnum.fromKey(audioCompressionIntensity).value
+            audioCompressionPercent = AudioPlaybackEffectPercent.fromStored(audioCompressionPercent)
         )
     }
 
@@ -585,9 +586,9 @@ class InputViewModel(
             syncLegacyRecordings = recordingsSettings.syncLegacyRecordings,
             legacyRecordingsFolder = recordingsSettings.legacyRecordingsFolder,
             noiseSuppressionEnabled = recordingsSettings.noiseSuppressionEnabled,
-            noiseSuppressionIntensity = recordingsSettings.noiseSuppressionIntensity,
+            noiseSuppressionPercent = recordingsSettings.noiseSuppressionPercent,
             audioCompressionEnabled = recordingsSettings.audioCompressionEnabled,
-            audioCompressionIntensity = recordingsSettings.audioCompressionIntensity,
+            audioCompressionPercent = recordingsSettings.audioCompressionPercent,
             recordingState = recordingState.copy(
                 triggerPullOClockWithRecordingsEnable = dialogSettings.triggerPullOClockWithRecordingsEnable,
                 stopRecordingOnNewEntryEnable = dialogSettings.stopRecordingOnNewEntryEnable
@@ -1075,6 +1076,52 @@ class InputViewModel(
             is GameEvent.SetPlaybackPosition -> {
                 if (RecordingService.state.value.state.isPlaying()) {
                     seekPlayback(event.positionMs)
+                }
+            }
+
+            is GameEvent.SwitchNoiseSuppressionEnabled -> {
+                val enabled = state.value.noiseSuppressionEnabled
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.NOISE_SUPPRESSION_ENABLED_ID,
+                            enabled.not().toString()
+                        )
+                    )
+                }
+            }
+
+            is GameEvent.SetNoiseSuppressionPercent -> {
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.NOISE_SUPPRESSION_PERCENT_ID,
+                            AudioPlaybackEffectPercent.sanitize(event.percent).toString()
+                        )
+                    )
+                }
+            }
+
+            is GameEvent.SwitchAudioCompressionEnabled -> {
+                val enabled = state.value.audioCompressionEnabled
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.AUDIO_COMPRESSION_ENABLED_ID,
+                            enabled.not().toString()
+                        )
+                    )
+                }
+            }
+
+            is GameEvent.SetAudioCompressionPercent -> {
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.AUDIO_COMPRESSION_PERCENT_ID,
+                            AudioPlaybackEffectPercent.sanitize(event.percent).toString()
+                        )
+                    )
                 }
             }
 
