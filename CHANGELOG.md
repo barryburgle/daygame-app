@@ -16,6 +16,7 @@
 - Backup validation & management
 - Pings/sent pings export
 - Lead editing from session insert
+- One-line text field insertion
 
 # Version 1.14.0 (2026-10-14)
 **Features**
