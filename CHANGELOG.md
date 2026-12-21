@@ -2,10 +2,10 @@
 **Features**
 - Listen & review your past sets & dates with a new audio player with integrated note taker 🎧
 - [Beta] Wire your folder of old sets & dates recording to the app and let it match those with past sessions & dates: the recordings will appear on past session, sets and date cards 🎤 
-- The new "Radar" central section of the app contains everything you need to know & manage to keep up with your leads 💛
+- The new "Radar" central section of the app contains everything you need to know & manage to keep up with your leads: recordings reviews, pings and leads list 💛
 - Show only the sessions, dates and sets that are associated with a Daygame App or a legacy recording from the Home screen top selection bar ✅
-- Know the date & pings timeline for all the leads by tapping on them ──●─
-- Better way to pick folders 📁
+- Get briefed about all the events related to a lead tapping on it: from when and where you met to pings and dates, but also jump on the recording and review it ⫶☰ 
+- Pick folders for backup and files management just by navigating in the filesystem 📁
 
 **Bugfixes**
 - Blur behind dialogs
