@@ -207,7 +207,12 @@ fun DataExchangeCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            WavyPlaceholder("Tap the button on the side to ${cardTitle.lowercase()} single files")
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.8f)
+                            ) {
+                                WavyPlaceholder("Tap the button on the side to ${cardTitle.lowercase()} single files")
+                            }
                             IconShadowButton(
                                 onClick = { isExpanded = !isExpanded },
                                 imageVector = Icons.Default.ExpandMore,
