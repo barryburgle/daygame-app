@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.event.RecordingReviewEvent
+import com.barryburgle.gameapp.model.recording.ActiveRecordingReviewSession
 import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
@@ -78,16 +79,12 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
-data class ActiveRecordingReviewSession(
-    val eventType: String,
-    val eventId: Long?,
-    val recordingPath: String?,
-    val recordingDate: String,
-    val isCollapsed: Boolean = false,
-    val isNoteDialogOpen: Boolean = false,
-    val notePositionMs: Int = 0
-)
+val ReviewPlayerHandleHeight = 22.dp
+val ReviewPlayerPanelHeight = 200.dp
 
+// TODO: Input and Radar currently keep separate review player state while sharing this
+//  presentational overlay. Later this should depend on one centralized recordings playback
+//  coordinator (state + commands + notification) instead of duplicating the events.
 @Composable
 fun RecordingReviewPlayerOverlay(
     session: ActiveRecordingReviewSession?,
@@ -100,6 +97,10 @@ fun RecordingReviewPlayerOverlay(
     if (session == null) return
     val localContext = LocalContext.current.applicationContext
     val clipboardManager: ClipboardManager = LocalClipboardManager.current
+    val playbackAvailable = remember(session.recordingPath) {
+        val path = session.recordingPath
+        !path.isNullOrBlank() && File(path).exists()
+    }
     var durationMs by remember(session.recordingPath) { mutableIntStateOf(0) }
     var recordingDateTime by remember(session.recordingPath) {
         mutableStateOf<LocalDateTime?>(null)
@@ -131,9 +132,9 @@ fun RecordingReviewPlayerOverlay(
             !session.recordingPath.isNullOrBlank() &&
             recordingState.activeFilePath == session.recordingPath
     // Opening a recording starts playing its voice memo right away.
-    LaunchedEffect(session.recordingPath, session.eventType, session.eventId) {
+    LaunchedEffect(session.recordingPath, session.eventType, session.eventId, playbackAvailable) {
         val path = session.recordingPath
-        if (!path.isNullOrBlank() && !isThisPlaying) {
+        if (playbackAvailable && !path.isNullOrBlank() && !isThisPlaying) {
             onEvent(GameEvent.TapPlaybackPlay(path))
         }
     }
@@ -243,10 +244,10 @@ fun RecordingReviewPlayerOverlay(
     val screenHeightDp = LocalConfiguration.current.screenHeightDp.dp
     val previousExpandedHeight = (screenHeightDp * 0.78f).coerceAtLeast(360.dp)
     val expandedHeight = previousExpandedHeight * 0.75f
-    val handleHeight = 22.dp
+    val handleHeight = ReviewPlayerHandleHeight
     // The lower player panel is the fixed part of the sheet: it never moves while the
-    // review notes open and close above it.
-    val playerPanelHeight = 200.dp
+    // review notes open and close above it. Without a playable recording it is not shown at all.
+    val playerPanelHeight = if (playbackAvailable) ReviewPlayerPanelHeight else 0.dp
     val notesExpandedHeight =
         (expandedHeight - handleHeight - playerPanelHeight).coerceAtLeast(120.dp)
 
@@ -305,9 +306,27 @@ fun RecordingReviewPlayerOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .padding(bottom = bottomBarHeight),
-        contentAlignment = Alignment.BottomCenter
     ) {
+        // Scrim: only while the player is expanded, it keeps the screen behind the
+        // player unreactive to touches. Tapping anywhere outside the card behaves
+        // like the collapse arrow. Once minimized the screen behind is interactive again.
+        if (!isCollapsed) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures {
+                            setCollapsed(true)
+                        }
+                    }
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = bottomBarHeight),
+            contentAlignment = Alignment.BottomCenter
+        ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -317,6 +336,13 @@ fun RecordingReviewPlayerOverlay(
                         x = 0,
                         y = entrySlideOffsetPx.roundToInt()
                     )
+                }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent()
+                        }
+                    }
                 }
                 .clip(RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius)),
             shape = RoundedCornerShape(topStart = cornerRadius, topEnd = cornerRadius),
@@ -490,28 +516,31 @@ fun RecordingReviewPlayerOverlay(
                 }
 
                 // Fixed lower player: progress bar, markers, filename and controls.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(playerPanelHeight)
-                ) {
-                    RecordingPlayerInterface(
-                        togglePlayPause = togglePlayPause,
-                        triggerTakeNote = triggerTakeNote,
-                        sliderOnValueChange = sliderOnValueChange,
-                        sliderOnValueChangeFinished = sliderOnValueChangeFinished,
-                        seekToMs = seekToMs,
-                        currentPositionMs = currentPositionMs,
-                        effectiveDurationMs = effectiveDurationMs,
-                        isThisPlaying = isThisPlaying,
-                        dateTimeText = recordingDateTimeText,
-                        animatedProgress = animatedProgress,
-                        markers = markers,
-                        onMarkerClick = onMarkerClick,
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
+                if (playbackAvailable) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(playerPanelHeight)
+                    ) {
+                        RecordingPlayerInterface(
+                            togglePlayPause = togglePlayPause,
+                            triggerTakeNote = triggerTakeNote,
+                            sliderOnValueChange = sliderOnValueChange,
+                            sliderOnValueChangeFinished = sliderOnValueChangeFinished,
+                            seekToMs = seekToMs,
+                            currentPositionMs = currentPositionMs,
+                            effectiveDurationMs = effectiveDurationMs,
+                            isThisPlaying = isThisPlaying,
+                            dateTimeText = recordingDateTimeText,
+                            animatedProgress = animatedProgress,
+                            markers = markers,
+                            onMarkerClick = onMarkerClick,
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
+                    }
                 }
             }
+        }
         }
     }
     if (session.isNoteDialogOpen) {

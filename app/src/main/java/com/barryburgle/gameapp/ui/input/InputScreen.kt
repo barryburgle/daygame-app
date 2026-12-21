@@ -435,7 +435,12 @@ fun InputScreen(
                 )
             }
         }
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(if (isReviewPlayerCollapsed) 11f else 0f),
+            contentAlignment = Alignment.BottomEnd
+        ) {
             if (isExpanded) {
                 Box(
                     modifier = Modifier
