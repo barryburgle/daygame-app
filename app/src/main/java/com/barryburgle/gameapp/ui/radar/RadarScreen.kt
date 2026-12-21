@@ -223,7 +223,7 @@ fun RadarScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.fillMaxWidth(0.83f)) {
-                            MediumTitleText("Flight control", true)
+                            MediumTitleText("Air traffic control", true)
                             LittleBodyText("Create, send and track your pings here. Every ping is a horizontally scrollable card that can contain text, link and media")
                         }
                         Column(horizontalAlignment = Alignment.End) {
