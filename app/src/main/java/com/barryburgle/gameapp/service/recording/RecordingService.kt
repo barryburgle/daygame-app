@@ -1,20 +1,38 @@
 package com.barryburgle.gameapp.service.recording
 
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.MediaMetadataRetriever
-import android.media.MediaPlayer
 import android.media.MediaRecorder
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.os.IBinder
 import android.os.storage.StorageManager
 import android.util.Log
+import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.audio.ToInt16PcmAudioProcessor
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.mp3.Mp3Extractor
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import com.barryburgle.gameapp.MainActivity
 import com.barryburgle.gameapp.R
 import com.barryburgle.gameapp.dao.setting.SettingDao
+import com.barryburgle.gameapp.database.DaygameAppDatabase
+import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.enums.RecordingActionEnum
 import com.barryburgle.gameapp.model.recording.PlaybackProgress
@@ -24,6 +42,10 @@ import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.set.SingleSet
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.service.notification.NotificationService
+import com.barryburgle.gameapp.service.recording.RecordingService.Companion.dateWrittenOf
+import com.barryburgle.gameapp.service.recording.audio.AudioCompressionAudioProcessor
+import com.barryburgle.gameapp.service.recording.audio.NoiseSuppressionAudioProcessor
+import com.barryburgle.gameapp.service.recording.audio.SpeechActivityTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,9 +54,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Files
@@ -90,6 +114,13 @@ data class EventWindowSpec(
     val key: String,
     val startHour: String,
     val endHour: String
+)
+
+data class PlaybackEffectsConfig(
+    val noiseSuppressionEnabled: Boolean = false,
+    val noiseSuppressionPercent: Int = AudioPlaybackEffectPercent.getDefault(),
+    val audioCompressionEnabled: Boolean = false,
+    val audioCompressionPercent: Int = AudioPlaybackEffectPercent.getDefault()
 )
 
 class RecordingService : Service() {
@@ -760,6 +791,17 @@ class RecordingService : Service() {
         }
 
         /**
+         * Same as [dateWrittenOf] but returns 0 when the file is missing or its metadata could
+         * not be read, so callers can fall back to a stored event/recording date.
+         */
+        fun readableDateWrittenOf(filePath: String): Long {
+            val file = File(filePath)
+            if (!file.exists()) return 0L
+            val entry = legacyEntryOf(file)
+            return if (entry.unreadable) 0L else entry.timestampMillis
+        }
+
+        /**
          * Reads one recording and records where its timestamp came from, so the scan can report
          * how many files really had a usable date inside their metadata.
          *
@@ -970,9 +1012,15 @@ class RecordingService : Service() {
     }
 
     private var recorder: MediaRecorder? = null
-    private var player: MediaPlayer? = null
+    private var player: ExoPlayer? = null
+    private var noiseSuppressionProcessor: NoiseSuppressionAudioProcessor? = null
+    private var audioCompressionProcessor: AudioCompressionAudioProcessor? = null
+    private var lastPlaybackEffectsConfig = PlaybackEffectsConfig()
+    private var isPlaybackForeground = false
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var progressJob: Job? = null
+    private var playbackSettingsJob: Job? = null
+    private var pendingSeekPositionMs: Int? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -1005,6 +1053,9 @@ class RecordingService : Service() {
                     0
                 )
             )
+
+            RecordingActionEnum.REWIND_PLAYBACK.action -> seekPlaybackBy(-5000)
+            RecordingActionEnum.FORWARD_PLAYBACK.action -> seekPlaybackBy(10000)
         }
         return START_NOT_STICKY
     }
@@ -1019,6 +1070,7 @@ class RecordingService : Service() {
         if (_state.value.state.isPlaying()) {
             releasePlayer()
             _state.value = RecordingState()
+            isPlaybackForeground = false
         }
         // setup notification
         val notification = NotificationCompat.Builder(
@@ -1101,6 +1153,7 @@ class RecordingService : Service() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     private fun startPlayback(filePath: String?) {
         // no playing back while the mic is capturing
         if (filePath == null || _state.value.state.isRecording()) {
@@ -1108,26 +1161,153 @@ class RecordingService : Service() {
         }
         // same file paused: pick up where it was left
         if (_state.value.state == RecordingStateEnum.PLAYBACK_PAUSED && _state.value.activeFilePath == filePath) {
-            player?.start()
+            player?.play()
             _state.value = RecordingState(RecordingStateEnum.PLAYING, filePath)
             startProgressTicker()
+            showPlaybackForeground(filePath, isPlaying = true)
+            return
+        }
+        // FIXED: legacy recordings could restart from the initial point when the timeline was
+        // tapped. A repeated START_PLAYBACK for the file already playing fell through to
+        // releasePlayer() below and rebuilt the player at position 0. Ignore the duplicate so the
+        // active playback (and any seek already in flight) is never reset.
+        if (_state.value.state == RecordingStateEnum.PLAYING && _state.value.activeFilePath == filePath) {
             return
         }
         releasePlayer()
         try {
-            player = MediaPlayer().apply {
-                setDataSource(File(filePath).absolutePath)
-                setOnCompletionListener { stopPlayback() }
-                prepare()
-                start()
+            val speechActivityTracker = SpeechActivityTracker()
+            val noiseProcessor = NoiseSuppressionAudioProcessor(speechActivityTracker).apply {
+                updateConfig(
+                    lastPlaybackEffectsConfig.noiseSuppressionEnabled,
+                    lastPlaybackEffectsConfig.noiseSuppressionPercent
+                )
             }
+            val compressionProcessor = AudioCompressionAudioProcessor(speechActivityTracker).apply {
+                updateConfig(
+                    lastPlaybackEffectsConfig.audioCompressionEnabled,
+                    lastPlaybackEffectsConfig.audioCompressionPercent
+                )
+            }
+            noiseSuppressionProcessor = noiseProcessor
+            audioCompressionProcessor = compressionProcessor
+
+            // ExoPlayer decodes with the platform codecs and streams PCM through this chain.
+            // The processors only transform the live output; the source file is read-only.
+            val renderersFactory = object : DefaultRenderersFactory(this) {
+                override fun buildAudioSink(
+                    context: Context,
+                    enableFloatOutput: Boolean,
+                    enableAudioTrackPlaybackParams: Boolean
+                ): AudioSink = DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    // Normalize any decoder output (16-bit, 24-bit or float PCM) to 16-bit so
+                    // both effects always run, then apply noise suppression before compression.
+                    .setAudioProcessors(
+                        arrayOf(
+                            ToInt16PcmAudioProcessor(),
+                            noiseProcessor,
+                            compressionProcessor
+                        )
+                    )
+                    .build()
+            }
+            // FIXED: legacy recordings can be MP3/WAV files without a seek table. With the default
+            // extractors ExoPlayer treated those files as unseekable, so seekTo() resolved to
+            // position 0 and tapping the timeline restarted the memo from the beginning. Enable
+            // constant-bitrate and index seeking so legacy files are seekable too.
+            val extractorsFactory = DefaultExtractorsFactory()
+                .setConstantBitrateSeekingEnabled(true)
+                .setConstantBitrateSeekingAlwaysEnabled(true)
+                .setMp3ExtractorFlags(
+                    Mp3Extractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING or
+                        Mp3Extractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING_ALWAYS or
+                        Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING
+                )
+            val mediaSourceFactory = DefaultMediaSourceFactory(this, extractorsFactory)
+            val exoPlayer = ExoPlayer.Builder(this, renderersFactory)
+                .setMediaSourceFactory(mediaSourceFactory)
+                .build()
+            exoPlayer.addListener(object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_ENDED) {
+                        stopPlayback()
+                    } else if (playbackState == Player.STATE_READY) {
+                        // FIXED: a seek requested while a legacy file was still being prepared was
+                        // lost when playback reached READY and started from 0. Apply the pending
+                        // position once the player is actually ready to seek.
+                        pendingSeekPositionMs?.let { pending ->
+                            pendingSeekPositionMs = null
+                            if (abs(exoPlayer.currentPosition - pending) > 1_000L) {
+                                exoPlayer.seekTo(pending.toLong())
+                            }
+                        }
+                    }
+                }
+
+                override fun onPlayerError(error: PlaybackException) {
+                    Log.e("RecordingService", "Playback error", error)
+                    releasePlayer()
+                    _state.value = RecordingState()
+                    if (isPlaybackForeground) {
+                        isPlaybackForeground = false
+                        stopForeground(STOP_FOREGROUND_REMOVE)
+                    }
+                    stopSelfIfIdle()
+                }
+            })
+            player = exoPlayer
+            exoPlayer.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(filePath))))
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
             _state.value = RecordingState(RecordingStateEnum.PLAYING, filePath)
             startProgressTicker()
+            showPlaybackForeground(filePath, isPlaying = true)
+            observePlaybackEffectsSettings()
         } catch (e: Exception) {
             Log.e("RecordingService", e.message, e)
             releasePlayer()
             _state.value = RecordingState()
+            if (isPlaybackForeground) {
+                isPlaybackForeground = false
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            }
             stopSelfIfIdle()
+        }
+    }
+
+    private fun observePlaybackEffectsSettings() {
+        playbackSettingsJob?.cancel()
+        val settingDao = DaygameAppDatabase.getInstance(this)?.settingDao ?: return
+        playbackSettingsJob = serviceScope.launch {
+            combine(
+                settingDao.getNoiseSuppressionEnabled(),
+                settingDao.getNoiseSuppressionPercent(),
+                settingDao.getAudioCompressionEnabled(),
+                settingDao.getAudioCompressionPercent()
+            ) { noiseEnabled, noiseIntensity, compressionEnabled, compressionIntensity ->
+                PlaybackEffectsConfig(
+                    noiseSuppressionEnabled = noiseEnabled.toBoolean(),
+                    noiseSuppressionPercent = AudioPlaybackEffectPercent.fromStored(
+                        noiseIntensity
+                    ),
+                    audioCompressionEnabled = compressionEnabled.toBoolean(),
+                    audioCompressionPercent = AudioPlaybackEffectPercent.fromStored(
+                        compressionIntensity
+                    )
+                )
+            }.collect { config ->
+                lastPlaybackEffectsConfig = config
+                noiseSuppressionProcessor?.updateConfig(
+                    config.noiseSuppressionEnabled,
+                    config.noiseSuppressionPercent
+                )
+                audioCompressionProcessor?.updateConfig(
+                    config.audioCompressionEnabled,
+                    config.audioCompressionPercent
+                )
+            }
         }
     }
 
@@ -1141,15 +1321,45 @@ class RecordingService : Service() {
             // stop ticking but publish where it stopped: the thumb stays there and stays draggable
             progressJob?.cancel()
             publishProgress()
+            // The playback notification stays in the foreground while paused so the user can
+            // resume from outside the app; it is removed only on stop/completion.
+            _state.value.activeFilePath?.let { activePath ->
+                showPlaybackForeground(activePath, isPlaying = false)
+            }
         }
     }
 
     private fun seekPlayback(positionMs: Int) {
-        if (_state.value.state.isPlaying()) {
-            player?.seekTo(positionMs)
-            // publish right away so the thumb doesn't snap back before the next tick
-            publishProgress()
+        if (!_state.value.state.isPlaying()) return
+        val activePlayer = player ?: return
+        val targetMs = positionMs.coerceAtLeast(0)
+        val duration = activePlayer.duration
+        val boundedMs = if (duration == C.TIME_UNSET || duration <= 0L) {
+            targetMs
+        } else {
+            targetMs.coerceAtMost(duration.coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
         }
+        // FIXED: keeping a pending target for a player that is still preparing makes seeking work
+        // for slow / legacy files, where an early tap used to be ignored or replayed from 0.
+        if (activePlayer.playbackState != Player.STATE_READY) {
+            pendingSeekPositionMs = boundedMs
+        } else {
+            pendingSeekPositionMs = null
+        }
+        activePlayer.seekTo(boundedMs.toLong())
+        // publish right away so the thumb doesn't snap back before the next tick
+        publishProgress()
+    }
+
+    private fun seekPlaybackBy(deltaMs: Int) {
+        if (!_state.value.state.isPlaying()) return
+        val activePlayer = player ?: return
+        val duration = activePlayer.duration
+        val upperBound = if (duration == C.TIME_UNSET || duration < 0L) 0L else duration
+        val target = (activePlayer.currentPosition + deltaMs).coerceIn(0L, upperBound)
+        activePlayer.seekTo(target)
+        // publish right away so the thumb doesn't snap back before the next tick
+        publishProgress()
     }
 
     private fun stopPlayback() {
@@ -1157,7 +1367,100 @@ class RecordingService : Service() {
         if (_state.value.state.isPlaying()) {
             _state.value = RecordingState()
         }
+        if (isPlaybackForeground) {
+            isPlaybackForeground = false
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
         stopSelfIfIdle()
+    }
+
+    private fun showPlaybackForeground(filePath: String, isPlaying: Boolean) {
+        val notification = buildPlaybackNotification(filePath, isPlaying)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+        isPlaybackForeground = true
+    }
+
+    private fun buildPlaybackNotification(filePath: String, isPlaying: Boolean) =
+        NotificationCompat.Builder(this, NotificationService.RECORDING_NOTIFICATION_CHANNEL_ID)
+            .setSmallIcon(R.drawable.notification)
+            .setContentTitle(if (isPlaying) "Recording playback" else "Recording paused")
+            .setContentText(File(filePath).name)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    this,
+                    0,
+                    Intent(this, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .addAction(
+                android.R.drawable.ic_media_rew,
+                "Rewind 5 seconds",
+                playbackActionPendingIntent(
+                    requestCode = 1,
+                    action = RecordingActionEnum.REWIND_PLAYBACK.action
+                )
+            )
+            .addAction(
+                if (isPlaying) android.R.drawable.ic_media_pause
+                else android.R.drawable.ic_media_play,
+                if (isPlaying) "Pause" else "Play",
+                if (isPlaying) {
+                    playbackActionPendingIntent(
+                        requestCode = 2,
+                        action = RecordingActionEnum.PAUSE_PLAYBACK.action
+                    )
+                } else {
+                    playbackActionPendingIntent(
+                        requestCode = 2,
+                        action = RecordingActionEnum.START_PLAYBACK.action,
+                        filePath = filePath
+                    )
+                }
+            )
+            .addAction(
+                android.R.drawable.ic_media_ff,
+                "Forward 10 seconds",
+                playbackActionPendingIntent(
+                    requestCode = 3,
+                    action = RecordingActionEnum.FORWARD_PLAYBACK.action
+                )
+            )
+            .build()
+
+    private fun playbackActionPendingIntent(
+        requestCode: Int,
+        action: String,
+        filePath: String? = null
+    ): PendingIntent {
+        val intent = Intent(this, RecordingService::class.java).apply {
+            this.action = action
+            if (filePath != null) {
+                putExtra(EXTRA_FILE_PATH, filePath)
+            }
+        }
+        return PendingIntent.getService(
+            this,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun startProgressTicker() {
@@ -1171,14 +1474,30 @@ class RecordingService : Service() {
     }
 
     private fun publishProgress() {
-        player?.let { _playbackProgress.value = PlaybackProgress(it.currentPosition, it.duration) }
+        val activePlayer = player ?: return
+        val duration = activePlayer.duration
+        val durationMs = if (duration == C.TIME_UNSET || duration < 0L) {
+            0
+        } else {
+            duration.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        }
+        val positionMs = activePlayer.currentPosition
+            .coerceAtLeast(0L)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
+        _playbackProgress.value = PlaybackProgress(positionMs, durationMs)
     }
 
     private fun releasePlayer() {
         progressJob?.cancel()
+        playbackSettingsJob?.cancel()
+        playbackSettingsJob = null
+        pendingSeekPositionMs = null
         _playbackProgress.value = PlaybackProgress()
         player?.release()
         player = null
+        noiseSuppressionProcessor = null
+        audioCompressionProcessor = null
     }
 
     // recorder and player share this service: stopping one must not tear down the other
@@ -1193,6 +1512,10 @@ class RecordingService : Service() {
             stopRecording()
         }
         releasePlayer()
+        if (isPlaybackForeground) {
+            isPlaybackForeground = false
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
         _state.value = RecordingState()
         serviceScope.cancel()
         super.onDestroy()
