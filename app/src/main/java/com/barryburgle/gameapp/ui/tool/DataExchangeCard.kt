@@ -717,9 +717,17 @@ fun DataExchangeCard(
                                 },
                                 filenameOnEvent = {
                                     if (DataExchangeTypeEnum.EXPORT.type == cardTitle) {
-                                        onEvent(ToolEvent.SetExportRecordingReviewsFileName(it))
+                                        onEvent(
+                                            ToolEvent.SetExportRecordingReviewsFileName(
+                                                it
+                                            )
+                                        )
                                     } else if (DataExchangeTypeEnum.IMPORT.type == cardTitle) {
-                                        onEvent(ToolEvent.SetImportRecordingReviewsFileName(it))
+                                        onEvent(
+                                            ToolEvent.SetImportRecordingReviewsFileName(
+                                                it
+                                            )
+                                        )
                                     }
                                 }
                             )
