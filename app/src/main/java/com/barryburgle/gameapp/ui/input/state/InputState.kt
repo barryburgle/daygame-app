@@ -60,6 +60,7 @@ data class InputState(
     val isAddingChallenge: Boolean = false,
     val isUpdatingChallenge: Boolean = false,
     var leads: List<Lead> = emptyList(),
+    val editLiveLeadIndex: Int? = null,
     var leadId: Long = 0L,
     val leadInsertTime: String = "",
     val leadSessionId: Long? = 0L,

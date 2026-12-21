@@ -12,6 +12,7 @@
 - Charts animations
 - Backup validation & management
 - Pings/sent pings export
+- Lead editing from session insert
 
 # Version 1.14.0 (2026-10-14)
 **Features**

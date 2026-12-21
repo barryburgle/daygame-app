@@ -95,7 +95,11 @@ sealed interface GameEvent : GenericEvent {
     data class DeleteLead(val leadId: Long) : GameEvent
     data class EditSession(val abstractSession: AbstractSession) : GameEvent
     data class SetLeadSessionId(val leadSessionId: Long) : GameEvent
-    data class EditLead(val lead: Lead, val isUpdatingLead: Boolean) : GameEvent
+    data class EditLead(
+        val lead: Lead,
+        val isUpdatingLead: Boolean,
+        val liveLeadIndex: Int? = null
+    ) : GameEvent
     data class SaveLead(val lead: Lead) : GameEvent
     data class SetLead(val lead: Lead) : GameEvent
     object EmptyLeads : GameEvent

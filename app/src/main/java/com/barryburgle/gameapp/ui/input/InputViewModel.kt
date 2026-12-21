@@ -639,20 +639,27 @@ class InputViewModel(
                     if (event.isUpdatingLead) {
                         it.copy(
                             isUpdatingLead = event.isUpdatingLead,
+                            editLiveLeadIndex = null,
                             leadId = event.lead.id,
                             leadInsertTime = event.lead.insertTime,
                             leadSessionId = event.lead.sessionId,
                             leadName = event.lead.name,
                             leadContact = event.lead.contact,
                             leadNationality = event.lead.nationality,
-                            leadAge = event.lead.age
+                            leadAge = event.lead.age,
+                            leadContactLookupKey = event.lead.contactLookupKey,
+                            leadInstagramUrl = event.lead.instagramUrl
                         )
                     } else {
                         it.copy(
+                            isUpdatingLead = false,
+                            editLiveLeadIndex = event.liveLeadIndex,
                             leadName = event.lead.name,
                             leadContact = event.lead.contact,
                             leadNationality = event.lead.nationality,
-                            leadAge = event.lead.age
+                            leadAge = event.lead.age,
+                            leadContactLookupKey = event.lead.contactLookupKey,
+                            leadInstagramUrl = event.lead.instagramUrl
                         )
                     }
                 }
@@ -720,7 +727,8 @@ class InputViewModel(
                 _state.update {
                     it.copy(
                         isAddingLead = false,
-                        isUpdatingLead = false
+                        isUpdatingLead = false,
+                        editLiveLeadIndex = null
                     )
                 }
             }
@@ -815,6 +823,7 @@ class InputViewModel(
                             isUpdatingSession = false,
                             isAddingLead = false,
                             leads = emptyList(),
+                            editLiveLeadIndex = null,
                             leadName = "",
                             leadContact = "",
                             leadNationality = "",
@@ -1200,8 +1209,17 @@ class InputViewModel(
 
             is GameEvent.SetLead -> {
                 _state.update {
+                    val index = it.editLiveLeadIndex
+                    val updatedLeads = if (index != null && index in it.leads.indices) {
+                        it.leads.toMutableList().also { leads ->
+                            leads[index] = event.lead
+                        }
+                    } else {
+                        it.leads + event.lead
+                    }
                     it.copy(
-                        leads = it.leads + event.lead
+                        leads = updatedLeads,
+                        editLiveLeadIndex = null
                     )
                 }
             }

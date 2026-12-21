@@ -257,7 +257,11 @@ fun InputScreen(
                 SessionDialog(state = state, onEvent = onEvent, "Edit a session")
             }
             if (state.isAddingLead) {
-                InputLeadDialog(state = state, onEvent = onEvent, "Add a lead")
+                InputLeadDialog(
+                    state = state,
+                    onEvent = onEvent,
+                    if (state.editLiveLeadIndex != null) "Edit the lead" else "Add a lead"
+                )
             }
             if (state.isUpdatingLead) {
                 InputLeadDialog(state = state, onEvent = onEvent, "Update the lead")
