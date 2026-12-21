@@ -33,10 +33,12 @@ import kotlin.math.sqrt
  *  - Look-ahead peak limiter: a short window sees upcoming peaks before they reach the output
  *    and applies a smooth release ceiling, preventing clipping without hard edges.
  *
- * Stereo channels are linked with one shared gain so the stereo image stays stable. The five
- * stages trade transparency for stronger levelling and compression. Only small arithmetic
- * loops and reusable buffers are used, no model is loaded here (RNNoise's ML work is already
- * done by the preceding suppressor), and the original recording file is never modified.
+ * Stereo channels are linked with one shared gain so the stereo image stays stable. The
+ * user-selected 0-100% continuously interpolates every control parameter from a neutral stage
+ * (0% = bit-transparent bypass) to the maximum levelling/compression stage (100%), so the effect
+ * follows the slider exactly. Only small arithmetic loops and reusable buffers are used, no model
+ * is loaded here (RNNoise's ML work is already done by the preceding suppressor), and the original
+ * recording file is never modified.
  */
 @OptIn(UnstableApi::class)
 class AudioCompressionAudioProcessor(
@@ -60,7 +62,10 @@ class AudioCompressionAudioProcessor(
     private var enabled: Boolean = false
 
     @Volatile
-    private var stage: CompressionStage = STAGES[DEFAULT_STAGE]
+    private var strength: Float = DEFAULT_PERCENT / 100f
+
+    @Volatile
+    private var stage: CompressionStage = stageForPercent(DEFAULT_PERCENT)
 
     private var sampleRate = 44_100
     private var channelCount = 2
@@ -88,10 +93,12 @@ class AudioCompressionAudioProcessor(
     private var requiredGain = FloatArray(0)
     private var limiterDeque = IntArray(0)
 
-    fun updateConfig(enabled: Boolean, intensity: Int) {
+    fun updateConfig(enabled: Boolean, percent: Int) {
+        val clamped = percent.coerceIn(0, 100)
+        this.stage = stageForPercent(clamped)
+        this.strength = clamped / 100f
         this.enabled = enabled
-        this.stage = STAGES[intensity.coerceIn(0, STAGES.lastIndex)]
-        if (!enabled) {
+        if (!enabled || clamped == 0) {
             resetDynamics()
         }
     }
@@ -128,7 +135,7 @@ class AudioCompressionAudioProcessor(
 
         val output = replaceOutputBuffer(byteCount)
         val frameSize = channelCount * 2
-        if (!enabled || byteCount % frameSize != 0) {
+        if (!enabled || strength <= 0f || byteCount % frameSize != 0) {
             resetDynamics()
             output.put(inputBuffer)
             output.flip()
@@ -368,7 +375,6 @@ class AudioCompressionAudioProcessor(
 
     private companion object {
         const val BLOCK_FRAMES = 64
-        const val DEFAULT_STAGE = 2
         const val SPEECH_ACTIVITY_THRESHOLD = 0.5f
         const val MIN_SPEECH_BAND_DB = -70f
         const val ACTIVITY_ATTACK_MS = 20f
@@ -382,69 +388,54 @@ class AudioCompressionAudioProcessor(
         const val LIMITER_LOOKAHEAD_MS = 2f
         const val LIMITER_RELEASE_MS = 60f
 
-        // Index 0 = gentle ... index 4 = strong. Targets are speech-band RMS levels in dBFS.
-        val STAGES = listOf(
-            CompressionStage(
-                targetLevelDb = -19f,
-                thresholdOffsetDb = 3f,
-                ratio = 1.6f,
-                attackMs = 15f,
-                releaseMs = 180f,
-                maxBoostDb = 8f,
-                maxCutDb = 3f,
-                expandDb = 2f,
-                kneeDb = 8f,
-                ceilingDb = -1f
-            ),
-            CompressionStage(
-                targetLevelDb = -18f,
-                thresholdOffsetDb = 2.5f,
-                ratio = 2.2f,
-                attackMs = 12f,
-                releaseMs = 160f,
-                maxBoostDb = 12f,
-                maxCutDb = 5f,
-                expandDb = 3f,
-                kneeDb = 8f,
-                ceilingDb = -1.2f
-            ),
-            CompressionStage(
-                targetLevelDb = -17f,
-                thresholdOffsetDb = 2f,
-                ratio = 3f,
-                attackMs = 8f,
-                releaseMs = 130f,
-                maxBoostDb = 16f,
-                maxCutDb = 7f,
-                expandDb = 4f,
-                kneeDb = 8f,
-                ceilingDb = -1.5f
-            ),
-            CompressionStage(
-                targetLevelDb = -16f,
-                thresholdOffsetDb = 1.5f,
-                ratio = 4f,
-                attackMs = 5f,
-                releaseMs = 100f,
-                maxBoostDb = 19f,
-                maxCutDb = 9f,
-                expandDb = 5f,
-                kneeDb = 8f,
-                ceilingDb = -1.8f
-            ),
-            CompressionStage(
-                targetLevelDb = -15f,
-                thresholdOffsetDb = 1f,
-                ratio = 5.5f,
-                attackMs = 3f,
-                releaseMs = 80f,
-                maxBoostDb = 22f,
-                maxCutDb = 11f,
-                expandDb = 6f,
-                kneeDb = 8f,
-                ceilingDb = -2f
-            )
+        const val DEFAULT_PERCENT = 50
+
+        // 0% is completely neutral; 100% is the strongest levelling/compression character.
+        val NEUTRAL_STAGE = CompressionStage(
+            targetLevelDb = -17f,
+            thresholdOffsetDb = 3f,
+            ratio = 1f,
+            attackMs = 20f,
+            releaseMs = 200f,
+            maxBoostDb = 0f,
+            maxCutDb = 0f,
+            expandDb = 0f,
+            kneeDb = 8f,
+            ceilingDb = 0f
         )
+
+        val MAX_STAGE = CompressionStage(
+            targetLevelDb = -15f,
+            thresholdOffsetDb = 1f,
+            ratio = 5.5f,
+            attackMs = 3f,
+            releaseMs = 80f,
+            maxBoostDb = 32f,
+            maxCutDb = 11f,
+            expandDb = 6f,
+            kneeDb = 8f,
+            ceilingDb = -2f
+        )
+
+        fun stageForPercent(percent: Int): CompressionStage {
+            val t = percent.coerceIn(0, 100) / 100f
+            return CompressionStage(
+                targetLevelDb = lerp(NEUTRAL_STAGE.targetLevelDb, MAX_STAGE.targetLevelDb, t),
+                thresholdOffsetDb = lerp(
+                    NEUTRAL_STAGE.thresholdOffsetDb, MAX_STAGE.thresholdOffsetDb, t
+                ),
+                ratio = lerp(NEUTRAL_STAGE.ratio, MAX_STAGE.ratio, t),
+                attackMs = lerp(NEUTRAL_STAGE.attackMs, MAX_STAGE.attackMs, t),
+                releaseMs = lerp(NEUTRAL_STAGE.releaseMs, MAX_STAGE.releaseMs, t),
+                maxBoostDb = lerp(NEUTRAL_STAGE.maxBoostDb, MAX_STAGE.maxBoostDb, t),
+                maxCutDb = lerp(NEUTRAL_STAGE.maxCutDb, MAX_STAGE.maxCutDb, t),
+                expandDb = lerp(NEUTRAL_STAGE.expandDb, MAX_STAGE.expandDb, t),
+                kneeDb = MAX_STAGE.kneeDb,
+                ceilingDb = lerp(NEUTRAL_STAGE.ceilingDb, MAX_STAGE.ceilingDb, t)
+            )
+        }
+
+        fun lerp(from: Float, to: Float, t: Float): Float = from + (to - from) * t
 
         fun dbToLinear(db: Float): Float = 10f.pow(db / 20f)
 

@@ -25,7 +25,7 @@ class PlaybackEffectsAudioProcessorsTest {
     @Test
     fun noiseSuppressionLeavesSignalUntouchedWhenDisabled() {
         val processor = NoiseSuppressionAudioProcessor()
-        processor.updateConfig(enabled = false, intensity = 2)
+        processor.updateConfig(enabled = false, percent = 50)
         val input = sine(amplitude = 100f, sampleCount = 8_192)
         assertSamplesEqual(input, process(processor, input))
     }
@@ -33,7 +33,7 @@ class PlaybackEffectsAudioProcessorsTest {
     @Test
     fun noiseSuppressionAttenuatesLowFrequencyRumble() {
         val processor = NoiseSuppressionAudioProcessor()
-        processor.updateConfig(enabled = true, intensity = 2)
+        processor.updateConfig(enabled = true, percent = 50)
         val input = sine(amplitude = 8_000f, sampleCount = 44_100, frequencyHz = 55.0)
         val output = process(processor, input)
 
@@ -59,14 +59,14 @@ class PlaybackEffectsAudioProcessorsTest {
     @Test
     fun compressionBoostsQuietAudioAndReducesLoudAudio() {
         val quietProcessor = AudioCompressionAudioProcessor()
-        quietProcessor.updateConfig(enabled = true, intensity = 2)
+        quietProcessor.updateConfig(enabled = true, percent = 50)
         val quietInput = sine(amplitude = 600f, sampleCount = 44_100)
         val quietOutput = process(quietProcessor, quietInput)
         val quietRatio = rms(quietOutput, 33_075, 44_100) / rms(quietInput, 33_075, 44_100)
         assertTrue("Expected strong makeup boost, ratio=$quietRatio", quietRatio > 2.8f)
 
         val loudProcessor = AudioCompressionAudioProcessor()
-        loudProcessor.updateConfig(enabled = true, intensity = 2)
+        loudProcessor.updateConfig(enabled = true, percent = 50)
         val loudInput = sine(amplitude = 10_000f, sampleCount = 44_100)
         val loudOutput = process(loudProcessor, loudInput)
         val loudRatio = rms(loudOutput, 33_075, 44_100) / rms(loudInput, 33_075, 44_100)
@@ -76,7 +76,7 @@ class PlaybackEffectsAudioProcessorsTest {
     @Test
     fun compressionLeavesSignalUntouchedWhenDisabled() {
         val processor = AudioCompressionAudioProcessor()
-        processor.updateConfig(enabled = false, intensity = 4)
+        processor.updateConfig(enabled = false, percent = 100)
         val input = sine(amplitude = 10_000f, sampleCount = 8_192)
         assertSamplesEqual(input, process(processor, input))
     }
@@ -87,11 +87,11 @@ class PlaybackEffectsAudioProcessorsTest {
         val loudInput = sine(amplitude = 10_000f, sampleCount = 44_100)
 
         val quietProcessor = AudioCompressionAudioProcessor()
-        quietProcessor.updateConfig(enabled = true, intensity = 2)
+        quietProcessor.updateConfig(enabled = true, percent = 50)
         val quietOutput = process(quietProcessor, quietInput)
 
         val loudProcessor = AudioCompressionAudioProcessor()
-        loudProcessor.updateConfig(enabled = true, intensity = 2)
+        loudProcessor.updateConfig(enabled = true, percent = 50)
         val loudOutput = process(loudProcessor, loudInput)
 
         val quietDb = levelDb(quietOutput, 33_075, quietOutput.size)
@@ -112,7 +112,7 @@ class PlaybackEffectsAudioProcessorsTest {
         val right = sine(amplitude = 1_000f, sampleCount = frameCount, frequencyHz = 660.0)
         val input = interleave(left, right)
         val processor = AudioCompressionAudioProcessor()
-        processor.updateConfig(enabled = true, intensity = 2)
+        processor.updateConfig(enabled = true, percent = 50)
         val output = process(processor, input, channelCount = 2)
 
         val outLeft = extractChannel(output, 0, 2)
@@ -143,7 +143,7 @@ class PlaybackEffectsAudioProcessorsTest {
             (quiet + transient).toInt().coerceIn(-32_768, 32_767).toShort()
         }
         val processor = AudioCompressionAudioProcessor()
-        processor.updateConfig(enabled = true, intensity = 4)
+        processor.updateConfig(enabled = true, percent = 100)
         val output = process(processor, input)
 
         val ceiling = 10f.pow(-2.0f / 20f) * 32_768f
@@ -160,7 +160,7 @@ class PlaybackEffectsAudioProcessorsTest {
         val random = Random(4242)
         val input = ShortArray(44_100) { (random.nextInt(1_001) - 500).toShort() }
         val processor = AudioCompressionAudioProcessor()
-        processor.updateConfig(enabled = true, intensity = 2)
+        processor.updateConfig(enabled = true, percent = 50)
         val output = process(processor, input)
 
         val inputRms = rms(input, 33_075, input.size)
@@ -177,7 +177,7 @@ class PlaybackEffectsAudioProcessorsTest {
         tracker.publishMlVad(0f)
         val input = sine(amplitude = 1_200f, sampleCount = 44_100)
         val processor = AudioCompressionAudioProcessor(tracker)
-        processor.updateConfig(enabled = true, intensity = 2)
+        processor.updateConfig(enabled = true, percent = 50)
         val gatedOutput = process(processor, input)
         val gatedRatio = rms(gatedOutput, 33_075, 44_100) / rms(input, 33_075, 44_100)
         assertTrue("Low ML VAD must gate levelling, ratio=$gatedRatio", gatedRatio <= 1.05f)
@@ -190,7 +190,7 @@ class PlaybackEffectsAudioProcessorsTest {
             (tone + noise).toInt().coerceIn(-32_768, 32_767).toShort()
         }
         val activeProcessor = AudioCompressionAudioProcessor(activeTracker)
-        activeProcessor.updateConfig(enabled = true, intensity = 2)
+        activeProcessor.updateConfig(enabled = true, percent = 50)
         val activeOutput = process(activeProcessor, noisyInput)
         val activeRatio = rms(activeOutput, 33_075, 44_100) / rms(noisyInput, 33_075, 44_100)
         assertTrue("High ML VAD should allow levelling, ratio=$activeRatio", activeRatio > 1.5f)
@@ -208,8 +208,8 @@ class PlaybackEffectsAudioProcessorsTest {
         val tracker = SpeechActivityTracker()
         val noise = NoiseSuppressionAudioProcessor(tracker)
         val compression = AudioCompressionAudioProcessor(tracker)
-        noise.updateConfig(enabled = true, intensity = 2)
-        compression.updateConfig(enabled = true, intensity = 2)
+        noise.updateConfig(enabled = true, percent = 50)
+        compression.updateConfig(enabled = true, percent = 50)
 
         val format = AudioFormat(SAMPLE_RATE, 1, C.ENCODING_PCM_16BIT)
         assertEquals(format, noise.configure(format))
@@ -248,6 +248,54 @@ class PlaybackEffectsAudioProcessorsTest {
         assertTrue("Pipeline must boost quiet speech", rms(output, 33_075, 44_100) > rms(original, 33_075, 44_100) * 1.5f)
         // Low-frequency rumble is removed by noise suppression before compression.
         assertTrue("Pipeline output must stay finite and bounded", output.any { it != 0.toShort() })
+    }
+
+    @Test
+    fun noiseSuppressionStrengthFollowsSelectedPercent() {
+        val delay = 441
+        val input = sine(amplitude = 8_000f, sampleCount = 44_100 + delay, frequencyHz = 55.0)
+        val inputRms = rms(input, 33_075, 44_100)
+
+        val zero = NoiseSuppressionAudioProcessor().apply { updateConfig(enabled = true, percent = 0) }
+        val zeroRms = rms(process(zero, input), 33_075 + delay, 44_100 + delay)
+        assertTrue(
+            "0% must be effectively neutral, input=$inputRms output=$zeroRms",
+            abs(zeroRms - inputRms) < inputRms * 0.05f
+        )
+
+        val half = NoiseSuppressionAudioProcessor().apply { updateConfig(enabled = true, percent = 50) }
+        val halfRms = rms(process(half, input), 33_075 + delay, 44_100 + delay)
+        val full = NoiseSuppressionAudioProcessor().apply { updateConfig(enabled = true, percent = 100) }
+        val fullRms = rms(process(full, input), 33_075 + delay, 44_100 + delay)
+
+        assertTrue("50% should reduce rumble, rms=$halfRms", halfRms < zeroRms)
+        assertTrue("100% should suppress more than 50%, half=$halfRms full=$fullRms", fullRms < halfRms)
+    }
+
+    @Test
+    fun compressionStrengthFollowsSelectedPercent() {
+        val input = sine(amplitude = 600f, sampleCount = 44_100)
+        val inputRms = rms(input, 33_075, input.size)
+
+        val zero = AudioCompressionAudioProcessor().apply { updateConfig(enabled = true, percent = 0) }
+        assertSamplesEqual(input, process(zero, input))
+
+        val half = AudioCompressionAudioProcessor().apply { updateConfig(enabled = true, percent = 50) }
+        val halfRatio = rms(process(half, input), 33_075, input.size) / inputRms
+        val full = AudioCompressionAudioProcessor().apply { updateConfig(enabled = true, percent = 100) }
+        val fullRatio = rms(process(full, input), 33_075, input.size) / inputRms
+
+        assertTrue("50% should boost quiet speech, ratio=$halfRatio", halfRatio > 1.5f)
+        assertTrue("100% should boost more than 50%, half=$halfRatio full=$fullRatio", fullRatio > halfRatio)
+    }
+
+    @Test
+    fun effectPercentParsesPercentagesAndClampsOutOfRangeValues() {
+        assertEquals(0, com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent.fromStored("0"))
+        assertEquals(37, com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent.fromStored("37"))
+        assertEquals(100, com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent.fromStored("250"))
+        assertEquals(50, com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent.fromStored(null))
+        assertEquals(50, com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent.fromStored("medium"))
     }
 
     private fun process(

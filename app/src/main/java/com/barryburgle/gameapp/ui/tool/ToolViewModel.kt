@@ -19,7 +19,7 @@ import com.barryburgle.gameapp.model.challenge.AchievedChallenge
 import com.barryburgle.gameapp.model.date.Date
 import com.barryburgle.gameapp.model.date.DateModel
 import com.barryburgle.gameapp.model.date.DatePhase
-import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectIntensityEnum
+import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
@@ -263,15 +263,15 @@ class ToolViewModel(
     private val _legacyRecordingsFolder = settingDao.getLegacyRecordingsFolder()
     private val _playbackEffectsSettings = CombineFour(
         settingDao.getNoiseSuppressionEnabled(),
-        settingDao.getNoiseSuppressionIntensity(),
+        settingDao.getNoiseSuppressionPercent(),
         settingDao.getAudioCompressionEnabled(),
-        settingDao.getAudioCompressionIntensity()
-    ) { noiseSuppressionEnabled, noiseSuppressionIntensity, audioCompressionEnabled, audioCompressionIntensity ->
+        settingDao.getAudioCompressionPercent()
+    ) { noiseSuppressionEnabled, noiseSuppressionPercent, audioCompressionEnabled, audioCompressionPercent ->
         PlaybackEffectsSettingState(
             noiseSuppressionEnabled = noiseSuppressionEnabled,
-            noiseSuppressionIntensity = noiseSuppressionIntensity,
+            noiseSuppressionPercent = noiseSuppressionPercent,
             audioCompressionEnabled = audioCompressionEnabled,
-            audioCompressionIntensity = audioCompressionIntensity
+            audioCompressionPercent = audioCompressionPercent
         )
     }
     val state =
@@ -482,13 +482,13 @@ class ToolViewModel(
                 recordingsEnabled = recordingsEnabled.toBoolean(),
                 syncLegacyRecordings = syncLegacyRecordings.toBoolean(),
                 noiseSuppressionEnabled = playbackEffectsSettings.noiseSuppressionEnabled.toBoolean(),
-                noiseSuppressionIntensity = AudioPlaybackEffectIntensityEnum.fromKey(
-                    playbackEffectsSettings.noiseSuppressionIntensity
-                ).value,
+                noiseSuppressionPercent = AudioPlaybackEffectPercent.fromStored(
+                    playbackEffectsSettings.noiseSuppressionPercent
+                ),
                 audioCompressionEnabled = playbackEffectsSettings.audioCompressionEnabled.toBoolean(),
-                audioCompressionIntensity = AudioPlaybackEffectIntensityEnum.fromKey(
-                    playbackEffectsSettings.audioCompressionIntensity
-                ).value,
+                audioCompressionPercent = AudioPlaybackEffectPercent.fromStored(
+                    playbackEffectsSettings.audioCompressionPercent
+                ),
                 legacyRecordingsFolder = legacyRecordingsFolder,
                 liveSessionNotificationEnabled = liveSessionSettingState.liveSessionNotificationEnabled.toBoolean(),
                 liveSessionSittingReminderEnabled = liveSessionSettingState.liveSessionSittingReminderEnabled.toBoolean(),
@@ -848,12 +848,15 @@ class ToolViewModel(
                 }
             }
 
-            is ToolEvent.SetNoiseSuppressionIntensity -> {
+            is ToolEvent.SetNoiseSuppressionPercent -> {
                 viewModelScope.launch {
                     settingDao.insert(
                         Setting(
-                            SettingDao.NOISE_SUPPRESSION_INTENSITY_ID,
-                            event.intensity.toString()
+                            SettingDao.NOISE_SUPPRESSION_PERCENT_ID,
+                            event.percent.coerceIn(
+                                AudioPlaybackEffectPercent.MIN,
+                                AudioPlaybackEffectPercent.MAX
+                            ).toString()
                         )
                     )
                 }
@@ -871,12 +874,15 @@ class ToolViewModel(
                 }
             }
 
-            is ToolEvent.SetAudioCompressionIntensity -> {
+            is ToolEvent.SetAudioCompressionPercent -> {
                 viewModelScope.launch {
                     settingDao.insert(
                         Setting(
-                            SettingDao.AUDIO_COMPRESSION_INTENSITY_ID,
-                            event.intensity.toString()
+                            SettingDao.AUDIO_COMPRESSION_PERCENT_ID,
+                            event.percent.coerceIn(
+                                AudioPlaybackEffectPercent.MIN,
+                                AudioPlaybackEffectPercent.MAX
+                            ).toString()
                         )
                     )
                 }
@@ -1828,9 +1834,9 @@ data class LiveSessionSettingState(
 
 data class PlaybackEffectsSettingState(
     val noiseSuppressionEnabled: String,
-    val noiseSuppressionIntensity: String,
+    val noiseSuppressionPercent: String,
     val audioCompressionEnabled: String,
-    val audioCompressionIntensity: String
+    val audioCompressionPercent: String
 )
 
 data class AllEntitiesState(

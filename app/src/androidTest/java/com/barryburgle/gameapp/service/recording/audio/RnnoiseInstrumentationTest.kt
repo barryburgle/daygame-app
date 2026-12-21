@@ -86,8 +86,8 @@ class RnnoiseInstrumentationTest {
         val tracker = SpeechActivityTracker()
         val noise = NoiseSuppressionAudioProcessor(tracker)
         val compression = AudioCompressionAudioProcessor(tracker)
-        noise.updateConfig(enabled = true, intensity = 2)
-        compression.updateConfig(enabled = true, intensity = 2)
+        noise.updateConfig(enabled = true, percent = 50)
+        compression.updateConfig(enabled = true, percent = 50)
         val format = AudioFormat(16_000, 1, C.ENCODING_PCM_16BIT)
         assertEquals(format, noise.configure(format))
         assertEquals(format, compression.configure(format))
@@ -139,7 +139,7 @@ class RnnoiseInstrumentationTest {
     @Test
     fun noiseProcessorSuppressesStereoNoiseWithNativeEngine() {
         val processor = NoiseSuppressionAudioProcessor()
-        processor.updateConfig(enabled = true, intensity = 2)
+        processor.updateConfig(enabled = true, percent = 50)
         val format = AudioFormat(16_000, 2, C.ENCODING_PCM_16BIT)
         assertEquals(format, processor.configure(format))
         processor.flush()

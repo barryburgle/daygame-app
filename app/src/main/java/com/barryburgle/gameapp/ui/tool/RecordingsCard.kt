@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.barryburgle.gameapp.dao.setting.SettingDao
 import com.barryburgle.gameapp.event.ToolEvent
-import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectIntensityEnum
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
 import com.barryburgle.gameapp.service.recording.RecordingService
@@ -42,6 +41,7 @@ import com.barryburgle.gameapp.ui.tool.dialog.DismissButton
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.utilities.BasicAnimatedVisibility
 import com.barryburgle.gameapp.ui.utilities.FolderPickerTextbox
+import com.barryburgle.gameapp.ui.utilities.setting.PercentSliderSetting
 import com.barryburgle.gameapp.ui.utilities.setting.SliderSetting
 import com.barryburgle.gameapp.ui.utilities.setting.SwitchSetting
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
@@ -234,14 +234,12 @@ fun RecordingsCard(
             onEvent(ToolEvent.SwitchNoiseSuppressionEnabled)
         }
         Spacer(modifier = Modifier.height(8.dp))
-        SliderSetting(
-            "Noise suppression intensity",
-            "How strongly background noise is reduced during playback",
-            state.noiseSuppressionIntensity,
-            AudioPlaybackEffectIntensityEnum.getRange(),
-            labels = AudioPlaybackEffectIntensityEnum.getLabels()
+        PercentSliderSetting(
+            "Noise suppression amount",
+            "Drag from 0% (no change) to 100% (maximum noise reduction) during playback",
+            state.noiseSuppressionPercent
         ) {
-            onEvent(ToolEvent.SetNoiseSuppressionIntensity(it))
+            onEvent(ToolEvent.SetNoiseSuppressionPercent(it))
         }
         Spacer(modifier = Modifier.height(8.dp))
         SwitchSetting(
@@ -252,14 +250,12 @@ fun RecordingsCard(
             onEvent(ToolEvent.SwitchAudioCompressionEnabled)
         }
         Spacer(modifier = Modifier.height(8.dp))
-        SliderSetting(
-            "Audio compression intensity",
-            "How strongly the playback volume is compressed",
-            state.audioCompressionIntensity,
-            AudioPlaybackEffectIntensityEnum.getRange(),
-            labels = AudioPlaybackEffectIntensityEnum.getLabels()
+        PercentSliderSetting(
+            "Audio compression amount",
+            "Drag from 0% (no change) to 100% (maximum levelling and compression) during playback",
+            state.audioCompressionPercent
         ) {
-            onEvent(ToolEvent.SetAudioCompressionIntensity(it))
+            onEvent(ToolEvent.SetAudioCompressionPercent(it))
         }
         Spacer(modifier = Modifier.height(8.dp))
         // a folder for a feature that is off is noise

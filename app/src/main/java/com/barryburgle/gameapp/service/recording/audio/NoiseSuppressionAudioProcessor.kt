@@ -19,8 +19,9 @@ import kotlin.math.exp
  * speech and suppress broadband / crowded-room background noise. Stereo is handled by
  * independent RNNoise instances per channel so the stereo image is preserved.
  *
- * The five user stages control a dry/wet blend between the pre-filtered signal and the RNNoise
- * output (40%, 55%, 75%, 90%, 100%), smoothed over ~20 ms so live slider moves do not click. If the
+ * The user-selected percentage (0-100%) controls a dry/wet blend between the untouched input and
+ * the fully processed signal (pre-filter + RNNoise), smoothed over ~20 ms so live slider moves do
+ * not click. 0% is therefore bit-transparent, while 100% applies the full suppression chain. If the
  * native RNNoise library is unavailable for an ABI or a native call fails, the processor degrades
  * gracefully to the low-frequency filter only. Disabled playback bypasses both stages with a plain
  * buffer copy, so no CPU or battery is spent. The source recording file is never modified.
@@ -38,7 +39,7 @@ class NoiseSuppressionAudioProcessor(
     private var enabled: Boolean = false
 
     @Volatile
-    private var targetMix: Float = WET_MIX[DEFAULT_STAGE]
+    private var targetMix: Float = DEFAULT_MIX
 
     private var sampleRate = 44_100
     private var channelCount = 2
@@ -50,6 +51,7 @@ class NoiseSuppressionAudioProcessor(
     private var enhancers: Array<RnnoiseStreamingEnhancer>? = null
     private var mlSupported = true
 
+    private var originalChannels: Array<ShortArray> = emptyArray()
     private var dryChannels: Array<ShortArray> = emptyArray()
     private var wetChannels: Array<ShortArray> = emptyArray()
     private var fifo = ShortArray(0)
@@ -57,12 +59,12 @@ class NoiseSuppressionAudioProcessor(
     private var fifoWriteFrame = 0
     private var fifoFrameCount = 0
     private var accumPosition = 0
-    private var smoothedMix = WET_MIX[DEFAULT_STAGE]
+    private var smoothedMix = DEFAULT_MIX
     private var streamActive = false
 
-    fun updateConfig(enabled: Boolean, intensity: Int) {
+    fun updateConfig(enabled: Boolean, percent: Int) {
         this.enabled = enabled
-        this.targetMix = WET_MIX[intensity.coerceIn(0, WET_MIX.lastIndex)]
+        this.targetMix = (percent.coerceIn(0, 100)) / 100f
     }
 
     override fun onConfigure(inputAudioFormat: AudioFormat): AudioFormat {
@@ -83,6 +85,7 @@ class NoiseSuppressionAudioProcessor(
             1f - exp(-1000f / (MIX_SMOOTHING_MS * sampleRate))
 
         lowFrequencyFilter = LowFrequencyNoiseFilter(sampleRate, channelCount)
+        originalChannels = Array(channelCount) { ShortArray(frameSamples) }
         dryChannels = Array(channelCount) { ShortArray(frameSamples) }
         wetChannels = Array(channelCount) { ShortArray(frameSamples) }
         fifo = ShortArray(frameSamples * channelCount)
@@ -145,7 +148,9 @@ class NoiseSuppressionAudioProcessor(
             // Pre-filter the incoming frame and store it per channel for the ML stage.
             val position = accumPosition
             for (channel in 0 until channelCount) {
-                dryChannels[channel][position] = filter.process(inputShorts.get(), channel)
+                val original = inputShorts.get()
+                originalChannels[channel][position] = original
+                dryChannels[channel][position] = filter.process(original, channel)
             }
             accumPosition = position + 1
             if (accumPosition == frameSamples) {
@@ -193,14 +198,18 @@ class NoiseSuppressionAudioProcessor(
         }
 
         // Blend dry (pre-filtered) and wet (RNNoise) audio into the FIFO. Smooth the mix per frame
-        // so live intensity changes cannot click and both stereo channels stay balanced.
+        // so live percentage changes cannot click and both stereo channels stay balanced.
         for (index in 0 until frameSamples) {
             smoothedMix += (target - smoothedMix) * mixSmoothingCoefficient
             val writeBase = fifoWriteFrame * channelCount
             for (channel in 0 until channelCount) {
-                val dry = dryChannels[channel][index].toFloat()
-                val wet = if (useMl) wetChannels[channel][index].toFloat() else dry
-                val value = dry + (wet - dry) * smoothedMix
+                val original = originalChannels[channel][index].toFloat()
+                val wet = if (useMl) {
+                    wetChannels[channel][index].toFloat()
+                } else {
+                    dryChannels[channel][index].toFloat()
+                }
+                val value = original + (wet - original) * smoothedMix
                 fifo[writeBase + channel] =
                     value.toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
             }
@@ -293,10 +302,7 @@ class NoiseSuppressionAudioProcessor(
     }
 
     private companion object {
-        const val DEFAULT_STAGE = 2
+        const val DEFAULT_MIX = 0.5f
         const val MIX_SMOOTHING_MS = 20f
-
-        // Index 0 = very low ... index 4 = very high. This is the RNNoise wet/dry blend.
-        val WET_MIX = floatArrayOf(0.40f, 0.55f, 0.75f, 0.90f, 1.00f)
     }
 }

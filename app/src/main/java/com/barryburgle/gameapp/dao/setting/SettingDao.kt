@@ -23,9 +23,9 @@ interface SettingDao {
         const val SYNC_LEGACY_RECORDINGS_ID: String = "sync_legacy_recordings"
         const val LEGACY_RECORDINGS_FOLDER_ID: String = "legacy_recordings_folder"
         const val NOISE_SUPPRESSION_ENABLED_ID: String = "noise_suppression_enabled"
-        const val NOISE_SUPPRESSION_INTENSITY_ID: String = "noise_suppression_intensity"
+        const val NOISE_SUPPRESSION_PERCENT_ID: String = "noise_suppression_percent"
         const val AUDIO_COMPRESSION_ENABLED_ID: String = "audio_compression_enabled"
-        const val AUDIO_COMPRESSION_INTENSITY_ID: String = "audio_compression_intensity"
+        const val AUDIO_COMPRESSION_PERCENT_ID: String = "audio_compression_percent"
         const val EXPORT_HEADER_ID: String = "export_header"
         const val IMPORT_HEADER_ID: String = "import_header"
         const val BACKUP_ACTIVE_ID: String = "backup_active"
@@ -148,8 +148,8 @@ interface SettingDao {
         const val DEFAULT_SYNC_LEGACY_RECORDINGS_FLAG: String = "false"
         const val DEFAULT_NOISE_SUPPRESSION_ENABLED_FLAG: String = "false"
         const val DEFAULT_AUDIO_COMPRESSION_ENABLED_FLAG: String = "false"
-        // Medium intensity, matching AudioPlaybackEffectIntensityEnum.getDefault()
-        const val DEFAULT_PLAYBACK_EFFECT_INTENSITY: String = "2"
+        // 50% amount, matching AudioPlaybackEffectPercent.getDefault()
+        const val DEFAULT_PLAYBACK_EFFECT_PERCENT: String = "50"
         const val DEFAULT_EXPORT_HEADER_FLAG: String = "false"
         const val DEFAULT_IMPORT_HEADER_FLAG: String = "false"
         const val DEFAULT_BACKUP_ACTIVE_FLAG: String = "true"
@@ -309,14 +309,14 @@ interface SettingDao {
     @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_NOISE_SUPPRESSION_ENABLED_FLAG}' ELSE value END FROM setting WHERE id = '${NOISE_SUPPRESSION_ENABLED_ID}'")
     fun getNoiseSuppressionEnabled(): Flow<String>
 
-    @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_PLAYBACK_EFFECT_INTENSITY}' ELSE value END FROM setting WHERE id = '${NOISE_SUPPRESSION_INTENSITY_ID}'")
-    fun getNoiseSuppressionIntensity(): Flow<String>
+    @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_PLAYBACK_EFFECT_PERCENT}' ELSE value END FROM setting WHERE id = '${NOISE_SUPPRESSION_PERCENT_ID}'")
+    fun getNoiseSuppressionPercent(): Flow<String>
 
     @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_AUDIO_COMPRESSION_ENABLED_FLAG}' ELSE value END FROM setting WHERE id = '${AUDIO_COMPRESSION_ENABLED_ID}'")
     fun getAudioCompressionEnabled(): Flow<String>
 
-    @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_PLAYBACK_EFFECT_INTENSITY}' ELSE value END FROM setting WHERE id = '${AUDIO_COMPRESSION_INTENSITY_ID}'")
-    fun getAudioCompressionIntensity(): Flow<String>
+    @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_PLAYBACK_EFFECT_PERCENT}' ELSE value END FROM setting WHERE id = '${AUDIO_COMPRESSION_PERCENT_ID}'")
+    fun getAudioCompressionPercent(): Flow<String>
 
     @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_EXPORT_HEADER_FLAG}' ELSE value END FROM setting WHERE id = '${EXPORT_HEADER_ID}'")
     fun getExportHeaderFlag(): Flow<String>
