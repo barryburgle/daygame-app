@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.service.FormatService
+import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
 import com.barryburgle.gameapp.ui.output.dialog.formatDateDisplay
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.MediumTitleText
@@ -95,10 +96,8 @@ fun RecordingReviewCard(
             }
             Spacer(modifier = Modifier.height(8.dp))
             if (body.isBlank()) {
-                LittleBodyText(
-                    text = "No review yet",
-                    italic = true,
-                    color = textColor.copy(alpha = 0.7f)
+                WavyPlaceholder(
+                    text = "No review yet — tap to start"
                 )
             } else {
                 Text(
