@@ -68,6 +68,7 @@ import com.barryburgle.gameapp.ui.radar.dialog.PingEditDialog
 import com.barryburgle.gameapp.ui.radar.state.RadarState
 import com.barryburgle.gameapp.ui.recording.RecordingReviewCard
 import com.barryburgle.gameapp.ui.recording.closestReviewLinkForLead
+import com.barryburgle.gameapp.ui.recording.mergeRecordingReviewsWithRecordings
 import com.barryburgle.gameapp.ui.recording.rememberEnrichedRecordingReview
 import com.barryburgle.gameapp.ui.recording.toOpenReviewEvent
 import com.barryburgle.gameapp.ui.theme.AlertHigh
@@ -94,8 +95,27 @@ fun RadarScreen(
     bottomBarHeight: Dp = 0.dp
 ) {
     var historyLead by remember { mutableStateOf<Lead?>(null) }
+    val recordingReviewsWithFiles = remember(
+        state.allRecordingReviews,
+        state.recordings,
+        state.recordingsFolder,
+        state.legacyRecordings,
+        state.allSessions,
+        state.allSets,
+        state.allDates
+    ) {
+        mergeRecordingReviewsWithRecordings(
+            reviews = state.allRecordingReviews,
+            recordingFileNames = state.recordings,
+            recordingsFolder = state.recordingsFolder,
+            legacyRecordings = state.legacyRecordings,
+            allSessions = state.allSessions,
+            allSets = state.allSets,
+            allDates = state.allDates
+        )
+    }
     val enrichedRecordingReview = rememberEnrichedRecordingReview(
-        reviews = state.allRecordingReviews,
+        reviews = recordingReviewsWithFiles,
         allLeads = state.allLeads,
         allSessions = state.allSessions,
         allSets = state.allSets,

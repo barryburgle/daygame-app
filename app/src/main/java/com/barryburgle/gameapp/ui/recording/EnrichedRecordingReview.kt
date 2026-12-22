@@ -6,17 +6,23 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import com.barryburgle.gameapp.event.RecordingReviewEvent
 import com.barryburgle.gameapp.model.date.Date
+import com.barryburgle.gameapp.model.enums.EventTypeEnum
 import com.barryburgle.gameapp.model.lead.Lead
+import com.barryburgle.gameapp.model.recording.LegacyRecordingLink
 import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.set.SingleSet
+import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.service.lead.LeadFilterService
 import com.barryburgle.gameapp.service.recording.RecordingService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
@@ -63,6 +69,110 @@ fun rememberEnrichedRecordingReview(
             allDates = allDates
         )
     }
+}
+
+private val APP_RECORDING_FILE_NAME_REGEX =
+    Regex("^dg(\\d+)_(\\d{8})_(\\d{6})\\..+$", RegexOption.IGNORE_CASE)
+private val APP_RECORDING_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
+
+/**
+ * Adds a card for every recording file that does not have a persisted review yet, so Listen back
+ * can show past recordings and let the user start a review straight from the card.
+ *
+ * App recordings are named `dg<sessionId>_yyyyMMdd_HHmmss.m4a`: the session id and event start
+ * hour are recovered from the name/session so the resulting card opens the same review key that
+ * the session card would use. Files that cannot be parsed still get a generic recording card.
+ */
+fun mergeRecordingReviewsWithRecordings(
+    reviews: List<RecordingReview>,
+    recordingFileNames: List<String>,
+    recordingsFolder: String,
+    legacyRecordings: List<LegacyRecordingLink> = emptyList(),
+    allSessions: List<AbstractSession> = emptyList(),
+    allSets: List<SingleSet> = emptyList(),
+    allDates: List<Date> = emptyList()
+): List<RecordingReview> {
+    if (recordingFileNames.isEmpty() && legacyRecordings.isEmpty()) return reviews
+    val folder = RecordingService.recordingsFolder(recordingsFolder)
+    val seenPaths = reviews
+        .mapNotNull { it.recordingPath?.trim()?.takeIf(String::isNotEmpty) }
+        .map { File(it).normalize().path }
+        .toMutableSet()
+    val sessionsById = allSessions.associateBy { it.id }
+    val setsById = allSets.associateBy { it.id }
+    val datesById = allDates.associateBy { it.id }
+
+    var syntheticId = -1L
+    val appRecordingReviews = recordingFileNames.mapNotNull { fileName ->
+        val absolutePath = File(folder, fileName).absolutePath
+        if (!seenPaths.add(File(absolutePath).normalize().path)) return@mapNotNull null
+        val parsed = parseAppRecordingFileName(fileName)
+        val session = parsed?.sessionId?.let { sessionsById[it] }
+        val recordingDate = session?.startHour
+            ?: parsed?.localDateTime?.let {
+                it.atZone(ZoneId.systemDefault())
+                    .toOffsetDateTime()
+                    .format(FormatService.SAVE_TIME_FORMATTER)
+            }
+            .orEmpty()
+        RecordingReview(
+            id = syntheticId--,
+            eventType = if (parsed?.sessionId != null) EventTypeEnum.SESSION.getField() else "Recording",
+            eventId = parsed?.sessionId,
+            recordingPath = absolutePath,
+            recordingDate = recordingDate.takeIf { it.isNotBlank() },
+            body = ""
+        )
+    }
+    val legacyRecordingReviews = legacyRecordings.mapNotNull { link ->
+        val absolutePath = File(link.filePath).absolutePath
+        if (!seenPaths.add(File(link.filePath).normalize().path)) return@mapNotNull null
+        val (eventType, eventId) = parseLegacyEventKey(link.eventKey)
+        val recordingDate = when (eventType) {
+            EventTypeEnum.SESSION.getField() -> sessionsById[eventId]?.startHour
+            EventTypeEnum.SET.getField() -> setsById[eventId]?.startHour
+            EventTypeEnum.DATE.getField() -> datesById[eventId]?.startHour
+            else -> null
+        }
+        RecordingReview(
+            id = syntheticId--,
+            eventType = eventType,
+            eventId = eventId,
+            recordingPath = absolutePath,
+            recordingDate = recordingDate?.takeIf { it.isNotBlank() },
+            body = ""
+        )
+    }
+    return reviews + appRecordingReviews + legacyRecordingReviews
+}
+
+private fun parseLegacyEventKey(eventKey: String?): Pair<String, Long?> {
+    val trimmed = eventKey?.trim().orEmpty()
+    val eventId = trimmed.substringAfter('_', missingDelimiterValue = "").toLongOrNull()
+    val eventType = when (trimmed.substringBefore('_', missingDelimiterValue = "")) {
+        "session" -> EventTypeEnum.SESSION.getField()
+        "set" -> EventTypeEnum.SET.getField()
+        "date" -> EventTypeEnum.DATE.getField()
+        else -> "Recording"
+    }
+    return eventType to eventId
+}
+
+private data class ParsedAppRecordingFileName(
+    val sessionId: Long?,
+    val localDateTime: LocalDateTime?
+)
+
+private fun parseAppRecordingFileName(fileName: String): ParsedAppRecordingFileName? {
+    val match = APP_RECORDING_FILE_NAME_REGEX.matchEntire(fileName) ?: return null
+    val sessionId = match.groupValues[1].toLongOrNull()
+    val localDateTime = runCatching {
+        LocalDateTime.parse(
+            "${match.groupValues[2]}_${match.groupValues[3]}",
+            APP_RECORDING_DATE_FORMATTER
+        )
+    }.getOrNull()
+    return ParsedAppRecordingFileName(sessionId, localDateTime)
 }
 
 fun recordingTimeMillisOf(review: RecordingReview): Long {
