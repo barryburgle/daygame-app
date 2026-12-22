@@ -173,16 +173,11 @@ fun RadarScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Spacer(
-                        modifier = Modifier
-                            .background(MaterialTheme.colorScheme.background)
-                            .width(spaceFromLeft)
-                    )
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(end = spaceFromLeft)
+                            .padding(start = spaceFromLeft, end = spaceFromLeft)
                     ) {
                         Spacer(modifier = Modifier.height(40.dp))
                         MediumTitleText("Listen back", true)
@@ -192,37 +187,37 @@ fun RadarScreen(
                             Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(10.dp))
-                        if (enrichedRecordingReview.isEmpty()) {
-                            Column(
+                    }
+                    if (enrichedRecordingReview.isEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = spaceFromLeft)
+                                .height(90.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            WavyPlaceholder("No recording reviews yet")
+                        }
+                    } else {
+                        DottedHorizontalPager(
+                            items = enrichedRecordingReview,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clipToBounds(),
+                            pageSpacing = 4.dp,
+                            pagerState = reviewPagerState
+                        ) { enrichedRecordingReview, _ ->
+                            RecordingReviewCard(
+                                enrichedRecordingReview = enrichedRecordingReview,
+                                onClick = {
+                                    onGameEvent(enrichedRecordingReview.review.toOpenReviewEvent())
+                                },
+                                onLeadClick = { lead -> historyLead = lead },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(90.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                WavyPlaceholder("No recording reviews yet")
-                            }
-                        } else {
-                            DottedHorizontalPager(
-                                items = enrichedRecordingReview,
-                                modifier = Modifier
-                                    .fillMaxWidth(0.95f)
                                     .height(215.dp)
-                                    .clipToBounds(),
-                                pageSpacing = 4.dp,
-                                pagerState = reviewPagerState
-                            ) { enrichedRecordingReview, _ ->
-                                RecordingReviewCard(
-                                    enrichedRecordingReview = enrichedRecordingReview,
-                                    onClick = {
-                                        onGameEvent(enrichedRecordingReview.review.toOpenReviewEvent())
-                                    },
-                                    onLeadClick = { lead -> historyLead = lead },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .fillMaxHeight()
-                                )
-                            }
+                            )
                         }
                     }
                 }
@@ -277,70 +272,58 @@ fun RadarScreen(
                         }
                     }
                 } else {
-                    Column(
+                    DottedHorizontalPager(
+                        items = state.allPings,
                         modifier = Modifier
-                            .fillMaxWidth(),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                        ) {
-                            DottedHorizontalPager(
-                                items = state.allPings,
-                                modifier = Modifier
-                                    .fillMaxWidth(0.9f)
-                                    .clipToBounds(),
-                                pageSpacing = 4.dp,
-                                pagerState = pagerState
-                            ) { ping, _ ->
-                                HorizontallyPagedCard(
-                                    title = ping.title,
-                                    description = ping.body,
-                                    clickableLink = ping.webUrl,
-                                    backgroundMediaLocalUrl = ping.localMediaUri,
-                                    firstActionButtonIcon = Icons.Default.ContentCopy,
-                                    onFirstActionButtonClick = {
-                                        systemClipboard.setPrimaryClip(
-                                            getClipData(
-                                                context,
-                                                ping.title,
-                                                ping.body,
-                                                ping.webUrl,
-                                                ping.localMediaUri
-                                            )
-                                        )
-                                        Toast.makeText(
-                                            context, "Ping copied to clipboard", Toast.LENGTH_SHORT
-                                        ).show()
-                                    },
-                                    onShareActionButtonClick = {
-                                        val shareableText = getShareableText(ping.body, ping.webUrl)
-                                        val sendIntent = Intent().apply {
-                                            if (!ping.localMediaUri.isNullOrBlank()) {
-                                                val imageUri = Uri.parse(ping.localMediaUri)
-                                                action = Intent.ACTION_SEND
-                                                putExtra(Intent.EXTRA_STREAM, imageUri)
-                                                if (shareableText.isNotBlank()) {
-                                                    putExtra(Intent.EXTRA_TEXT, shareableText)
-                                                }
-                                                type = "image/*"
-                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                            } else {
-                                                action = Intent.ACTION_SEND
-                                                putExtra(Intent.EXTRA_TEXT, shareableText)
-                                                type = "text/plain"
-                                            }
+                            .fillMaxWidth()
+                            .clipToBounds(),
+                        pageSpacing = 4.dp,
+                        pagerState = pagerState
+                    ) { ping, _ ->
+                        HorizontallyPagedCard(
+                            title = ping.title,
+                            description = ping.body,
+                            clickableLink = ping.webUrl,
+                            backgroundMediaLocalUrl = ping.localMediaUri,
+                            firstActionButtonIcon = Icons.Default.ContentCopy,
+                            onFirstActionButtonClick = {
+                                systemClipboard.setPrimaryClip(
+                                    getClipData(
+                                        context,
+                                        ping.title,
+                                        ping.body,
+                                        ping.webUrl,
+                                        ping.localMediaUri
+                                    )
+                                )
+                                Toast.makeText(
+                                    context, "Ping copied to clipboard", Toast.LENGTH_SHORT
+                                ).show()
+                            },
+                            onShareActionButtonClick = {
+                                val shareableText = getShareableText(ping.body, ping.webUrl)
+                                val sendIntent = Intent().apply {
+                                    if (!ping.localMediaUri.isNullOrBlank()) {
+                                        val imageUri = Uri.parse(ping.localMediaUri)
+                                        action = Intent.ACTION_SEND
+                                        putExtra(Intent.EXTRA_STREAM, imageUri)
+                                        if (shareableText.isNotBlank()) {
+                                            putExtra(Intent.EXTRA_TEXT, shareableText)
                                         }
-                                        val shareIntent = Intent.createChooser(sendIntent, null)
-                                        context.startActivity(shareIntent)
-                                    },
-                                    onTouchToEditClick = {
-                                        onEvent(RadarEvent.EditPing(ping))
-                                    })
-                            }
-                        }
+                                        type = "image/*"
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    } else {
+                                        action = Intent.ACTION_SEND
+                                        putExtra(Intent.EXTRA_TEXT, shareableText)
+                                        type = "text/plain"
+                                    }
+                                }
+                                val shareIntent = Intent.createChooser(sendIntent, null)
+                                context.startActivity(shareIntent)
+                            },
+                            onTouchToEditClick = {
+                                onEvent(RadarEvent.EditPing(ping))
+                            })
                     }
                 }
             }
