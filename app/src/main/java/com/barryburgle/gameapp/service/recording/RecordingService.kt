@@ -35,6 +35,7 @@ import com.barryburgle.gameapp.database.DaygameAppDatabase
 import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent
 import com.barryburgle.gameapp.model.enums.AudioRecordingQualityEnum
 import com.barryburgle.gameapp.model.enums.RecordingActionEnum
+import com.barryburgle.gameapp.model.recording.LegacyRecordingLink
 import com.barryburgle.gameapp.model.recording.PlaybackProgress
 import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
@@ -253,6 +254,39 @@ class RecordingService : Service() {
         }
 
         /**
+         * Every legacy recording file available for Listen back: cached event associations first
+         * (so cards can open the same event review key), then any remaining supported audio files
+         * in the legacy folder without an association. Duplicate paths are returned once.
+         */
+        fun listLegacyRecordings(context: Context, folder: String): List<LegacyRecordingLink> {
+            val seenPaths = HashSet<String>()
+            val result = ArrayList<LegacyRecordingLink>()
+            val cache = loadLegacyRecordingsCache(context)
+            if (cache != null && (cache.folder == null || cache.folder == folder)) {
+                cache.recordingsByEvent.forEach { (eventKey, paths) ->
+                    paths.forEach { path ->
+                        val file = File(path)
+                        if (file.exists() && seenPaths.add(file.absolutePath)) {
+                            result.add(LegacyRecordingLink(file.absolutePath, eventKey))
+                        }
+                    }
+                }
+            }
+            val directory = resolveLegacyRecordingsFolder(context, folder)
+            if (directory.isDirectory) {
+                directory.listFiles()
+                    ?.filter { it.isFile && isSupportedAudioFile(it) }
+                    ?.sortedByDescending { it.name }
+                    ?.forEach { file ->
+                        if (seenPaths.add(file.absolutePath)) {
+                            result.add(LegacyRecordingLink(file.absolutePath, null))
+                        }
+                    }
+            }
+            return result
+        }
+
+        /**
          * Reads every supported audio file in [folder], extracts METADATA_KEY_DATE, associates the
          * files with every persisted session/set/date using the same ±10 minutes window used by the
          * previous lookup, and writes an `<event key>\t<absolute path>` cache file under the app's
@@ -417,6 +451,7 @@ class RecordingService : Service() {
             val snapshot = recordingsByEvent.mapValues { (_, paths) -> paths.toList() }
             legacyRecordingsCache = LegacyRecordingsCache(folder, snapshot)
             legacyRecordingsCacheStamp = cacheStamp(cacheFile)
+            _recordingsVersion.update { it + 1 }
             recordings.size
         }
 

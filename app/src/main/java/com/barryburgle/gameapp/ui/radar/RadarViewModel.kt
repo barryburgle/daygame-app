@@ -20,18 +20,23 @@ import com.barryburgle.gameapp.model.enums.AudioPlaybackEffectPercent
 import com.barryburgle.gameapp.model.enums.RecordingActionEnum
 import com.barryburgle.gameapp.model.ping.SentPing
 import com.barryburgle.gameapp.model.recording.ActiveRecordingReviewSession
+import com.barryburgle.gameapp.model.recording.LegacyRecordingLink
 import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.recording.RecordingStateEnum
 import com.barryburgle.gameapp.model.setting.Setting
 import com.barryburgle.gameapp.service.recording.RecordingReviewService
 import com.barryburgle.gameapp.service.recording.RecordingService
-import com.barryburgle.gameapp.ui.CombineFiftheen
 import com.barryburgle.gameapp.ui.CombineFour
 import com.barryburgle.gameapp.ui.CombineSix
+import com.barryburgle.gameapp.ui.CombineSeventeen
 import com.barryburgle.gameapp.ui.radar.state.RadarState
 import com.barryburgle.gameapp.ui.utilities.dialog.passInitialValue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -84,6 +89,28 @@ class RadarViewModel(
     private val _noiseSuppressionPercent = settingDao.getNoiseSuppressionPercent()
     private val _audioCompressionEnabled = settingDao.getAudioCompressionEnabled()
     private val _audioCompressionPercent = settingDao.getAudioCompressionPercent()
+    private val _recordings = combine(
+        RecordingService.state,
+        RecordingService.recordingsVersion,
+        _recordingsFolder
+    ) { _, _, folder -> RecordingService.listRecordings(folder) }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.IO)
+    private val _syncLegacyRecordings = settingDao.getSyncLegacyRecordings()
+    private val _legacyRecordingsFolder = settingDao.getLegacyRecordingsFolder()
+    private val _legacyRecordings = combine(
+        _syncLegacyRecordings,
+        _legacyRecordingsFolder,
+        RecordingService.recordingsVersion
+    ) { sync, folder, _ ->
+        if (sync.toBoolean()) {
+            RecordingService.listLegacyRecordings(context, folder)
+        } else {
+            emptyList<LegacyRecordingLink>()
+        }
+    }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.IO)
     private val _recordingsSettings = CombineSix(
         _recordingsEnabled,
         _recordingsFolder,
@@ -114,7 +141,7 @@ class RadarViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BackupSettingsState())
 
 
-    val state = CombineFiftheen(
+    val state = CombineSeventeen(
         _state,
         _allSessions,
         _allLeads,
@@ -129,8 +156,10 @@ class RadarViewModel(
         _backupSettings,
         _allRecordingReviews,
         _recordingsSettings,
-        RecordingService.state
-    ) { state, allSessions, allLeads, allDates, allSets, allPings, allSentPings, allPinPoints, suggestLeadsNationality, shownNationalities, mostPopularLeadsNationalities, backupSettings, allRecordingReviews, recordingsSettings, recordingState ->
+        RecordingService.state,
+        _recordings,
+        _legacyRecordings
+    ) { state, allSessions, allLeads, allDates, allSets, allPings, allSentPings, allPinPoints, suggestLeadsNationality, shownNationalities, mostPopularLeadsNationalities, backupSettings, allRecordingReviews, recordingsSettings, recordingState, recordings, legacyRecordings ->
         state.copy(
             allSessions = allSessions,
             allLeads = allLeads,
@@ -147,6 +176,8 @@ class RadarViewModel(
             backupFolder = backupSettings.backupFolder,
             backupActive = backupSettings.backupActive,
             allRecordingReviews = allRecordingReviews,
+            recordings = recordings,
+            legacyRecordings = legacyRecordings,
             recordingsEnabled = recordingsSettings.recordingsEnabled,
             recordingsFolder = recordingsSettings.recordingsFolder,
             noiseSuppressionEnabled = recordingsSettings.noiseSuppressionEnabled,

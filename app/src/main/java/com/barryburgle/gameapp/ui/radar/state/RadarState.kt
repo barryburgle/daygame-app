@@ -6,6 +6,7 @@ import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.ping.Ping
 import com.barryburgle.gameapp.model.ping.SentPing
 import com.barryburgle.gameapp.model.recording.ActiveRecordingReviewSession
+import com.barryburgle.gameapp.model.recording.LegacyRecordingLink
 import com.barryburgle.gameapp.model.recording.RecordingReview
 import com.barryburgle.gameapp.model.recording.RecordingState
 import com.barryburgle.gameapp.model.session.AbstractSession
@@ -53,6 +54,8 @@ data class RadarState(
     var audioCompressionPercent: Int = AudioPlaybackEffectPercent.getDefault(),
     val recordingState: RecordingState = RecordingState(),
     override var allRecordingReviews: List<RecordingReview> = emptyList(),
+    val recordings: List<String> = emptyList(),
+    val legacyRecordings: List<LegacyRecordingLink> = emptyList(),
     // Radar keeps its own review/playback session instead of reading InputState/InputViewModel
     // TODO: understand if to centralize the state for recording reviews to allow continuos jumping in the app once the recording is playing
     val activeRecordingReviewSession: ActiveRecordingReviewSession? = null,
