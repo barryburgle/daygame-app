@@ -53,6 +53,111 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:exported="true"
+            android:label="@string/app_name" />
+
+        <receiver
+            android:name=".widget.SummaryWeekWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_summary_week_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_summary_week" />
+        </receiver>
+        <receiver
+            android:name=".widget.SummaryMonthWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_summary_month_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_summary_month" />
+        </receiver>
+        <receiver
+            android:name=".widget.SummaryChallengeWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_summary_challenge_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_summary_challenge" />
+        </receiver>
+        <receiver
+            android:name=".widget.HeatmapWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_heatmap_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_heatmap" />
+        </receiver>
+        <receiver
+            android:name=".widget.SessionsWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_sessions_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_sessions" />
+        </receiver>
+        <receiver
+            android:name=".widget.WeeksWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_weeks_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_weeks" />
+        </receiver>
+        <receiver
+            android:name=".widget.MonthsWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_months_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_months" />
+        </receiver>
+        <receiver
+            android:name=".widget.LeadsWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_leads_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_leads" />
+        </receiver>
+        <receiver
+            android:name=".widget.LiveSessionWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_live_session_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_live_session" />
+        </receiver>
+
         <receiver android:name=".notification.NotificationReceiver" />
         <receiver
             android:name=".notification.BootCompletedReceiver"
