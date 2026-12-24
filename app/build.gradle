@@ -88,4 +88,5 @@ dependencies {
     implementation libs.media
     implementation libs.location
     implementation libs.osmdroid
+    implementation libs.glance.appwidget
 }
