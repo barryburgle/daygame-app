@@ -20,6 +20,7 @@ import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
 fun GenericSettingsCard(
     title: String,
     modifier: Modifier,
+    fullBleedContent: Boolean = false,
     composable: @Composable () -> Unit
 ) {
     Card(
@@ -29,40 +30,65 @@ fun GenericSettingsCard(
         ),
         shape = MaterialTheme.shapes.large
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        if (fullBleedContent) {
             Column(
                 modifier = Modifier
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.SpaceEvenly
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 21.dp)
+                ) {
+                    LargeTitleText(title, true)
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 5.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    composable()
+                }
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
                     modifier = Modifier
-                        .padding(5.dp)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.SpaceBetween
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        LargeTitleText(title, true)
-                    }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
+                            .padding(5.dp)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            LargeTitleText(title, true)
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(5.dp),
-                            verticalArrangement = Arrangement.SpaceBetween
                         ) {
-                            composable()
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(5.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                composable()
+                            }
                         }
                     }
                 }
