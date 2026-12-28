@@ -2,10 +2,12 @@ package com.barryburgle.gameapp.widget
 
 import android.content.Context
 import androidx.glance.GlanceId
+import androidx.glance.appwidget.AppWidgetId
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.AppWidgetId
+import kotlinx.coroutines.CancellationException
 
 /**
  * Shared Glance widget implementation. Each concrete widget type has its own subclass so that
@@ -15,9 +17,27 @@ abstract class BaseGlanceWidget(
     val widgetType: WidgetType
 ) : GlanceAppWidget() {
 
+    /**
+     * Compose for the actual cell size reported by the host, so resizing reflows content instead
+     * of locking every instance to the minimum provider size.
+     */
+    override val sizeMode: SizeMode
+        get() = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = (id as? AppWidgetId)?.appWidgetId ?: -1
-        val data = WidgetRepository(context).load(widgetType, appWidgetId)
+        val data = try {
+            WidgetRepository(context).load(widgetType, appWidgetId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            val style = try {
+                WidgetTheme.resolveStyle(context, appWidgetId)
+            } catch (_: Throwable) {
+                WidgetTheme.fallbackStyle(context, appWidgetId)
+            }
+            WidgetRenderData(WidgetPayload.Error, style)
+        }
         provideContent {
             WidgetContent(context, widgetType, data)
         }
