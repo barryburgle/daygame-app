@@ -5,4 +5,15 @@
     <string name="title_tool">Tool</string>
     <string name="shortcut_short">Live session</string>
     <string name="shortcut_long">Live session</string>
+
+    <string name="widget_summary_week_label">Last week</string>
+    <string name="widget_summary_week_description">Current week summary: sets, contacts and dates</string>
+    <string name="widget_summary_month_label">Last month</string>
+    <string name="widget_summary_month_description">Current month summary: sets, contacts and dates</string>
+    <string name="widget_summary_challenge_label">Ongoing challenge</string>
+    <string name="widget_summary_challenge_description">Ongoing challenge progress with goal, achieved and medal</string>
+    <string name="widget_heatmap_label">History heatmap</string>
+    <string name="widget_heatmap_description">History heatmap with selectable event type</string>
+    <string name="widget_leads_label">Recent leads</string>
+    <string name="widget_leads_description">Scrollable list of recent leads with edit, history and contact actions</string>
 </resources>
