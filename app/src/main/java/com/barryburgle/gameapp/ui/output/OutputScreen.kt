@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -55,6 +56,8 @@ import com.barryburgle.gameapp.ui.utilities.BlurStatusBar
 import com.barryburgle.gameapp.ui.utilities.InsertInvite
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
 import com.barryburgle.gameapp.ui.utilities.dialog.DialogOverlayState
+import com.barryburgle.gameapp.ui.utilities.dropdown.Dropdown
+import com.barryburgle.gameapp.ui.utilities.dropdown.SelectableOption
 import com.barryburgle.gameapp.ui.utilities.selection.ScrollableSorter
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.MediumTitleText
@@ -74,6 +77,22 @@ fun OutputScreen(
     val localContext = LocalContext.current.applicationContext
     var heatmapEntitySelected by remember { mutableStateOf(HeatmapEntityEnum.SETS) }
     var isCustomSummaryMode by remember { mutableStateOf(false) }
+    var isSummaryRangeMenuExpanded by remember { mutableStateOf(false) }
+    var customSummaryRange by remember { mutableStateOf(CustomSummaryRange()) }
+    val summaryRangeOptions = remember {
+        listOf(
+            CustomSummaryRangeOption("Last 1 year") { it.minusYears(1) },
+            CustomSummaryRangeOption("Last 1 month") { it.minusMonths(1) },
+            CustomSummaryRangeOption("Last 2 months") { it.minusMonths(2) },
+            CustomSummaryRangeOption("Last 3 months") { it.minusMonths(3) },
+            CustomSummaryRangeOption("Last 6 months") { it.minusMonths(6) },
+            CustomSummaryRangeOption("Last 1 week") { it.minusWeeks(1) },
+            CustomSummaryRangeOption("Last 2 weeks") { it.minusWeeks(2) },
+            CustomSummaryRangeOption("Last 3 weeks") { it.minusWeeks(3) },
+            CustomSummaryRangeOption("Last 4 weeks") { it.minusWeeks(4) },
+            CustomSummaryRangeOption("Last 6 weeks") { it.minusWeeks(6) }
+        )
+    }
     val blurBackground by animateDpAsState(
         targetValue = if (DialogOverlayState.isDialogOpen) 10.dp else 0.dp,
         animationSpec = tween(durationMillis = 350),
@@ -117,21 +136,43 @@ fun OutputScreen(
                             )
                             Column(horizontalAlignment = Alignment.End) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    IconShadowButton(
-                                        onClick = {
-                                            isCustomSummaryMode = !isCustomSummaryMode
-                                            if (isCustomSummaryMode) {
-                                                Toast.makeText(
-                                                    localContext,
-                                                    "Select start date",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
+                                    Box {
+                                        IconShadowButton(
+                                            onClick = {
+                                                isCustomSummaryMode = !isCustomSummaryMode
+                                                isSummaryRangeMenuExpanded = isCustomSummaryMode
+                                                if (isCustomSummaryMode) {
+                                                    Toast.makeText(
+                                                        localContext,
+                                                        "Select a start date o option from list",
+                                                        Toast.LENGTH_SHORT
+                                                    ).show()
+                                                } else {
+                                                    customSummaryRange = CustomSummaryRange()
+                                                }
+                                            },
+                                            imageVector = Icons.Default.DateRange,
+                                            contentDescription = "Range",
+                                            iconColor = if (isCustomSummaryMode) MaterialTheme.colorScheme.onSurfaceVariant else null,
+                                        )
+                                        Dropdown(
+                                            expanded = isSummaryRangeMenuExpanded,
+                                            onDismissRequest = { isSummaryRangeMenuExpanded = false },
+                                            items = summaryRangeOptions,
+                                            onItemClick = { option ->
+                                                val endDate = LocalDate.now()
+                                                val startDate = option.startDate(endDate)
+                                                customSummaryRange = CustomSummaryRange(
+                                                    start = startDate,
+                                                    end = endDate
+                                                )
+                                                isSummaryRangeMenuExpanded = false
+                                                onEvent(OutputEvent.SwitchShowCustomSummaryDialog)
                                             }
-                                        },
-                                        imageVector = Icons.Default.DateRange,
-                                        contentDescription = "Range",
-                                        iconColor = if (isCustomSummaryMode) MaterialTheme.colorScheme.onSurfaceVariant else null,
-                                    )
+                                        ) { option ->
+                                            SelectableOption(option.label)
+                                        }
+                                    }
                                     Spacer(modifier = Modifier.width(spaceFromLeft))
                                 }
                             }
@@ -167,6 +208,8 @@ fun OutputScreen(
                         emptyColor = MaterialTheme.colorScheme.surface,
                         outputState = state,
                         isCustomSummaryMode = isCustomSummaryMode,
+                        customSummaryRange = customSummaryRange,
+                        onCustomSummaryRangeChange = { customSummaryRange = it },
                         onOutputEvent = { onEvent(OutputEvent.SwitchShowCustomSummaryDialog) }
                     )
                 }
@@ -326,6 +369,16 @@ fun OutputScreen(
         }
     }
 }
+
+data class CustomSummaryRange(
+    val start: LocalDate? = null,
+    val end: LocalDate? = null
+)
+
+private data class CustomSummaryRangeOption(
+    val label: String,
+    val startDate: (LocalDate) -> LocalDate
+)
 
 @Composable
 fun sectionTitleAndDescription(

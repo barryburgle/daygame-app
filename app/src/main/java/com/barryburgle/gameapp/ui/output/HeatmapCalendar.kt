@@ -75,26 +75,30 @@ fun HeatmapCalendar(
     cellColor: Color,
     emptyColor: Color,
     isCustomSummaryMode: Boolean,
+    customSummaryRange: CustomSummaryRange,
+    onCustomSummaryRangeChange: (CustomSummaryRange) -> Unit,
     outputState: OutputState,
     onOutputEvent: (OutputEvent) -> Unit
 ) {
     var selectedDate by remember { mutableStateOf<LocalDate?>(null) }
-    var customSummaryStartDate by remember { mutableStateOf<LocalDate?>(null) }
-    var customSummaryEndDate by remember { mutableStateOf<LocalDate?>(null) }
+    val customSummaryStartDate = customSummaryRange.start
+    val customSummaryEndDate = customSummaryRange.end
     val localContext = LocalContext.current.applicationContext
     val endDate = remember { LocalDate.now() }
+    LaunchedEffect(outputState.showCustomSummaryDialog) {
+        if (!outputState.showCustomSummaryDialog) {
+            onCustomSummaryRangeChange(CustomSummaryRange())
+        }
+    }
     if (outputState.showCustomSummaryDialog) {
         if (customSummaryStartDate != null && customSummaryEndDate != null) {
             CustomSummaryDialog(
-                customSummaryStartDate = customSummaryStartDate!!,
-                customSummaryEndDate = customSummaryEndDate!!,
+                customSummaryStartDate = customSummaryStartDate,
+                customSummaryEndDate = customSummaryEndDate,
                 state = outputState,
                 onEvent = onOutputEvent
             )
         }
-    } else {
-        customSummaryStartDate = null
-        customSummaryEndDate = null
     }
 
     val startDate = remember {
@@ -193,17 +197,25 @@ fun HeatmapCalendar(
                                 onClick = {
                                     if (isCustomSummaryMode) {
                                         if (customSummaryStartDate == null || customSummaryEndDate != null) {
-                                            customSummaryStartDate = date
-                                            customSummaryEndDate = null
+                                            onCustomSummaryRangeChange(
+                                                CustomSummaryRange(start = date, end = null)
+                                            )
                                             Toast.makeText(
                                                 localContext,
                                                 "Select end date",
                                                 Toast.LENGTH_SHORT
                                             ).show()
                                         } else if (date.isBefore(customSummaryStartDate)) {
-                                            customSummaryStartDate = date
+                                            onCustomSummaryRangeChange(
+                                                CustomSummaryRange(start = date, end = null)
+                                            )
                                         } else {
-                                            customSummaryEndDate = date
+                                            onCustomSummaryRangeChange(
+                                                CustomSummaryRange(
+                                                    start = customSummaryStartDate,
+                                                    end = date
+                                                )
+                                            )
                                             onOutputEvent(OutputEvent.SwitchShowCustomSummaryDialog)
                                         }
                                     } else {
