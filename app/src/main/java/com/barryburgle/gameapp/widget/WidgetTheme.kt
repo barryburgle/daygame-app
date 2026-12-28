@@ -21,25 +21,19 @@ data class WidgetStyle(
     val backgroundAlpha: Float,
     val textColor: Color,
     val secondaryTextColor: Color,
-    val cardColor: Color,
-    val cardTextColor: Color,
     val heatmapCellColor: Color,
     val heatmapEmptyColor: Color,
     val heatmapTextColor: Color,
     val accentColor: Color,
     val gradientStart: Color,
-    val gradientEnd: Color,
-    val buttonColor: Color,
-    val buttonTextColor: Color
+    val gradientEnd: Color
 )
 
 object WidgetTheme {
     private val WhiteText = Color(0xFF111111)
     private val WhiteSecondary = Color(0xFF555555)
-    private val WhiteCard = Color(0xFFF3F3F3)
     private val BlackText = Color(0xFFFFFFFF)
     private val BlackSecondary = Color(0xFFCCCCCC)
-    private val BlackCard = Color(0xFF1A1A1A)
 
     suspend fun resolveStyle(context: Context, appWidgetId: Int): WidgetStyle {
         val db = DaygameAppDatabase.getInstance(context)
@@ -76,16 +70,12 @@ object WidgetTheme {
                 backgroundAlpha = backgroundAlpha,
                 textColor = WhiteText,
                 secondaryTextColor = WhiteSecondary,
-                cardColor = WhiteCard,
-                cardTextColor = WhiteText,
                 heatmapCellColor = Color(0xFF333333),
                 heatmapEmptyColor = Color(0x1A000000),
                 heatmapTextColor = WhiteText,
                 accentColor = WhiteText,
                 gradientStart = Color.White,
-                gradientEnd = Color.White,
-                buttonColor = WhiteText,
-                buttonTextColor = Color.White
+                gradientEnd = Color.White
             )
 
             WidgetBackgroundMode.BLACK -> WidgetStyle(
@@ -94,16 +84,12 @@ object WidgetTheme {
                 backgroundAlpha = backgroundAlpha,
                 textColor = BlackText,
                 secondaryTextColor = BlackSecondary,
-                cardColor = BlackCard,
-                cardTextColor = BlackText,
                 heatmapCellColor = Color.White,
                 heatmapEmptyColor = Color(0x26FFFFFF),
                 heatmapTextColor = BlackText,
                 accentColor = Color.White,
                 gradientStart = Color.Black,
-                gradientEnd = Color.Black,
-                buttonColor = Color.White,
-                buttonTextColor = Color.Black
+                gradientEnd = Color.Black
             )
 
             WidgetBackgroundMode.APP_CARD -> WidgetStyle(
@@ -112,16 +98,12 @@ object WidgetTheme {
                 backgroundAlpha = backgroundAlpha,
                 textColor = scheme.onPrimary,
                 secondaryTextColor = scheme.onPrimary.copy(alpha = 0.82f),
-                cardColor = scheme.surface,
-                cardTextColor = scheme.onPrimary,
                 heatmapCellColor = scheme.onSurfaceVariant,
                 heatmapEmptyColor = scheme.surface.copy(alpha = 0.1f),
                 heatmapTextColor = scheme.onPrimary,
                 accentColor = scheme.onPrimary,
                 gradientStart = scheme.primaryContainer,
-                gradientEnd = scheme.secondaryContainer,
-                buttonColor = scheme.onPrimary,
-                buttonTextColor = scheme.primaryContainer
+                gradientEnd = scheme.secondaryContainer
             )
 
             WidgetBackgroundMode.TRANSPARENT -> WidgetStyle(
@@ -130,16 +112,12 @@ object WidgetTheme {
                 backgroundAlpha = backgroundAlpha,
                 textColor = scheme.onPrimary,
                 secondaryTextColor = scheme.onPrimary.copy(alpha = 0.78f),
-                cardColor = scheme.surface,
-                cardTextColor = scheme.onPrimary,
                 heatmapCellColor = scheme.onSurfaceVariant,
                 heatmapEmptyColor = scheme.surface.copy(alpha = 0.1f),
                 heatmapTextColor = scheme.onPrimary,
                 accentColor = scheme.onPrimary,
                 gradientStart = scheme.primaryContainer,
-                gradientEnd = scheme.secondaryContainer,
-                buttonColor = scheme.primary,
-                buttonTextColor = scheme.onPrimary
+                gradientEnd = scheme.secondaryContainer
             )
         }
     }

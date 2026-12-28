@@ -103,39 +103,6 @@
                 android:resource="@xml/widget_info_heatmap" />
         </receiver>
         <receiver
-            android:name=".widget.SessionsWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_sessions_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_info_sessions" />
-        </receiver>
-        <receiver
-            android:name=".widget.WeeksWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_weeks_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_info_weeks" />
-        </receiver>
-        <receiver
-            android:name=".widget.MonthsWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_months_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_info_months" />
-        </receiver>
-        <receiver
             android:name=".widget.LeadsWidgetReceiver"
             android:exported="false"
             android:label="@string/widget_leads_label">
@@ -145,17 +112,6 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info_leads" />
-        </receiver>
-        <receiver
-            android:name=".widget.LiveSessionWidgetReceiver"
-            android:exported="false"
-            android:label="@string/widget_live_session_label">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/widget_info_live_session" />
         </receiver>
 
         <receiver android:name=".notification.NotificationReceiver" />
