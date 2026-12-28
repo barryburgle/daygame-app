@@ -13,4 +13,4 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen"
-    android:configure="com.barryburgle.gameapp.widget.WidgetConfigActivity" />
+    android:configure="com.barryburgle.gameapp.WidgetConfigActivity" />
