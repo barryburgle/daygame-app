@@ -36,7 +36,7 @@ object WidgetTheme {
     private val BlackSecondary = Color(0xFFCCCCCC)
 
     suspend fun resolveStyle(context: Context, appWidgetId: Int): WidgetStyle {
-        val db = DaygameAppDatabase.getInstance(context)
+        val db = runCatching { DaygameAppDatabase.getInstance(context) }.getOrNull()
         val theme = runCatching {
             db?.settingDao?.getTheme()?.first()
         }.getOrNull() ?: SettingDao.THEME_VALUE
@@ -48,12 +48,28 @@ object WidgetTheme {
         val scheme = if (followSystem) {
             if (isNight) DarkColorPalette else LightColorPalette
         } else {
-            ThemeEnum.getTheme(theme)
+            runCatching { ThemeEnum.getTheme(theme) }.getOrDefault(LightColorPalette)
         }
         return buildStyle(
             mode = WidgetPreferences.getBackground(context, appWidgetId),
             scheme = scheme,
             transparencyPercent = WidgetPreferences.getBackgroundTransparency(context, appWidgetId)
+        )
+    }
+
+    /** Last-resort style used when loading widget data fails. Never throws. */
+    fun fallbackStyle(context: Context, appWidgetId: Int): WidgetStyle {
+        val isNight = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        val scheme = if (isNight) DarkColorPalette else LightColorPalette
+        return buildStyle(
+            mode = runCatching {
+                WidgetPreferences.getBackground(context, appWidgetId)
+            }.getOrDefault(WidgetBackgroundMode.APP_CARD),
+            scheme = scheme,
+            transparencyPercent = runCatching {
+                WidgetPreferences.getBackgroundTransparency(context, appWidgetId)
+            }.getOrDefault(0)
         )
     }
 
