@@ -8,12 +8,12 @@ enum class WidgetType(
     SUMMARY_WEEK(
         "summary_week",
         "Last week",
-        "Current week summary: sets, contacts, dates and time spent"
+        "Current week summary: sets, contacts and dates"
     ),
     SUMMARY_MONTH(
         "summary_month",
         "Last month",
-        "Current month summary: sets, contacts, dates and time spent"
+        "Current month summary: sets, contacts and dates"
     ),
     SUMMARY_CHALLENGE(
         "summary_challenge",
@@ -23,7 +23,7 @@ enum class WidgetType(
     HEATMAP(
         "heatmap",
         "History heatmap",
-        "Scrollable history heatmap with selectable event type"
+        "History heatmap with selectable event type"
     ),
     LEADS(
         "leads",
