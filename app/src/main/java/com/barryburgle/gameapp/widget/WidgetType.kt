@@ -7,17 +7,17 @@ enum class WidgetType(
 ) {
     SUMMARY_WEEK(
         "summary_week",
-        "Summary · Week",
+        "Last week",
         "Current week summary: sets, contacts, dates and time spent"
     ),
     SUMMARY_MONTH(
         "summary_month",
-        "Summary · Month",
+        "Last month",
         "Current month summary: sets, contacts, dates and time spent"
     ),
     SUMMARY_CHALLENGE(
         "summary_challenge",
-        "Summary · Challenge",
+        "Ongoing challenge",
         "Current challenge progress with goal, achieved and medal"
     ),
     HEATMAP(
