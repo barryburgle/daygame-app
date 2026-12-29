@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_summary_week_description"
+    android:previewImage="@drawable/widget_preview_summary_week"
     android:initialLayout="@layout/widget_loading"
     android:minWidth="250dp"
     android:minHeight="40dp"
