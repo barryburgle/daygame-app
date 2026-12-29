@@ -214,7 +214,16 @@ object WidgetGraphics {
         values.forEachIndexed { index, value ->
             val x = xFor(index)
             val y = yFor(value)
-            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            if (index == 0) {
+                path.moveTo(x, y)
+            } else {
+                // Match the app's horizontal bezier line chart: control points sit at the
+                // horizontal midpoint with each endpoint's height, giving a smooth S-curve.
+                val prevX = xFor(index - 1)
+                val prevY = yFor(values[index - 1])
+                val midX = (prevX + x) / 2f
+                path.cubicTo(midX, prevY, midX, y, x, y)
+            }
         }
         val fillPath = Path(path)
         fillPath.lineTo(xFor(values.size - 1), bottom)
