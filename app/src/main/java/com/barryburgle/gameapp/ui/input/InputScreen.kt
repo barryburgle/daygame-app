@@ -156,10 +156,16 @@ fun InputScreen(
     spaceFromLeft: Dp,
     spaceFromTop: Dp,
     spaceFromBottom: Dp,
-    bottomBarHeight: Dp
+    bottomBarHeight: Dp,
+    scrollToTopSignal: Int = 0
 ) {
     val clipboardManager: ClipboardManager = LocalClipboardManager.current
     val listState = rememberLazyListState()
+    LaunchedEffect(scrollToTopSignal) {
+        if (scrollToTopSignal > 0) {
+            listState.animateScrollToItem(0)
+        }
+    }
     val coroutineScope = rememberCoroutineScope()
     val fabBarGap = 16.dp
     val fabEndMargin = 16.dp

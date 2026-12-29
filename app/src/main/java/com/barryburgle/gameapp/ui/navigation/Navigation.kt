@@ -73,6 +73,7 @@ fun Navigation(
     val currentDestination = navBackStackEntry?.destination
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    var homeScrollToTopSignal by remember { mutableIntStateOf(0) }
     val packageInfo: PackageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
     val currentVersion = packageInfo.versionName
     val items = listOf(
@@ -140,6 +141,8 @@ fun Navigation(
                                         launchSingleTop = true
                                         restoreState = true
                                     }
+                                } else if (item.destinationScreen == Screen.InputScreen.route) {
+                                    homeScrollToTopSignal++
                                 }
                             },
                             label = {
@@ -185,7 +188,8 @@ fun Navigation(
                     spaceFromLeft = spaceFromLeft,
                     spaceFromTop = spaceFromTop,
                     spaceFromBottom = spaceFromBottom,
-                    bottomBarHeight = padding.calculateBottomPadding()
+                    bottomBarHeight = padding.calculateBottomPadding(),
+                    scrollToTopSignal = homeScrollToTopSignal
                 )
             }
             composable(route = Screen.OutputScreen.route, enterTransition = {

@@ -12,6 +12,7 @@
 - Control recordings playback from the notification with pause/resume, rewind and forward buttons 🔔
 - Export, import, back up and delete your recording reviews together with the rest of your data 📝
 - Haptic feedback on navigation bar buttons tap 📳
+- Scroll to top tapping home button 🔝
 
 **Bugfixes**
 - Blur behind dialogs
