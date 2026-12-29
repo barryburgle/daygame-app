@@ -25,6 +25,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
 
@@ -43,6 +45,7 @@ fun MultiChoiceButton(
     onCheckedChange: (Int) -> Unit
 ) {
     val selectedOptionsToDisplay = selectedOptions
+    val haptic = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .fillMaxWidth(),
@@ -76,6 +79,7 @@ fun MultiChoiceButton(
                     ),
                     checked = selectedOptionsToDisplay[index],
                     onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         selectedOptionsToDisplay[index] = !selectedOptionsToDisplay[index]
                         onCheckedChange(index)
                     },
