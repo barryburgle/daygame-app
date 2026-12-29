@@ -471,8 +471,7 @@ fun InputScreen(
             ) {
                 Column(
                     modifier = Modifier
-                        .height(500.dp)
-                        .offset(y = -22.dp),
+                        .height(500.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceAround
                 ) {

@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
@@ -24,6 +25,7 @@ fun CounterColumn(
     label: String,
     @DrawableRes iconRes: Int? = null,
     plusButtonSecondImageVector: ImageVector? = null,
+    quantityFontSize: TextUnit = 50.sp,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit
 ) {
@@ -37,7 +39,7 @@ fun CounterColumn(
         Row(verticalAlignment = Alignment.CenterVertically) {
             DescribedQuantifier(
                 quantity = count,
-                quantityFontSize = 50.sp,
+                quantityFontSize = quantityFontSize,
                 description = label,
                 descriptionFontSize = 10.sp,
                 drawableIcon = iconRes

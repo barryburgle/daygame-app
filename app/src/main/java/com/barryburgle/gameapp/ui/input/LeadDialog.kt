@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -38,6 +37,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.barryburgle.gameapp.R
 import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.event.OutputEvent
@@ -68,7 +68,7 @@ fun InputLeadDialog(
     state: InputState,
     onEvent: (GameEvent) -> Unit,
     description: String,
-    modifier: Modifier = Modifier.height(500.dp)
+    modifier: Modifier = Modifier
 ) {
     LeadDialogContent(
         isUpdatingLead = state.isUpdatingLead,
@@ -122,7 +122,7 @@ fun RadarLeadDialog(
     state: RadarState,
     onEvent: (RadarEvent) -> Unit,
     description: String,
-    modifier: Modifier = Modifier.height(500.dp)
+    modifier: Modifier = Modifier
 ) {
     LeadDialogContent(
         isUpdatingLead = state.isUpdatingLead,
@@ -195,7 +195,7 @@ fun LeadDialogContent(
     onScheduleReminder: ((interval: Int, leadDesc: String, notificationLink: String?) -> Unit)? = null,
     onPostConfirm: () -> Unit,
     description: String,
-    modifier: Modifier = Modifier.height(480.dp)
+    modifier: Modifier = Modifier
 ) {
     TrackDialogOverlay()
     val lead = Lead()
@@ -254,9 +254,9 @@ fun LeadDialogContent(
         },
         text = {
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxHeight()
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     modifier = Modifier
@@ -446,6 +446,7 @@ fun LeadDialogContent(
                         CounterColumn(
                             count = if (leadAge != 0L) leadAge.toString() else "NA",
                             label = if (leadAge != 0L) "Years old" else "Age",
+                            quantityFontSize = 24.sp,
                             onIncrement = {
                                 var newLeadAge = if (leadAge != 0L) leadAge + 1 else 20
                                 onSetLeadAge(newLeadAge.toString())
