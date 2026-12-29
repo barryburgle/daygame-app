@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -52,12 +51,15 @@ import com.barryburgle.gameapp.ui.utilities.setting.PercentSliderSetting
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.body.MediumBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
+import com.barryburgle.gameapp.ui.output.ContributionEntry
 import com.barryburgle.gameapp.widget.ChartPoint
 import com.barryburgle.gameapp.widget.WidgetBackgroundMode
 import com.barryburgle.gameapp.widget.WidgetGraphics
 import com.barryburgle.gameapp.widget.WidgetStyle
 import com.barryburgle.gameapp.widget.WidgetTheme
 import com.barryburgle.gameapp.widget.WidgetType
+import java.time.DayOfWeek
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,7 +128,8 @@ internal fun WidgetConfigScreen(
         ) {
             WidgetPreview(
                 widgetType = widgetType,
-                style = previewStyle
+                style = previewStyle,
+                entity = entity
             )
         }
 
@@ -165,14 +168,17 @@ internal fun WidgetConfigScreen(
 private fun WidgetPreview(
     widgetType: WidgetType,
     style: WidgetStyle,
+    entity: HeatmapEntityEnum,
     modifier: Modifier = Modifier
 ) {
     val isSummary = widgetType == WidgetType.SUMMARY_WEEK || widgetType == WidgetType.SUMMARY_MONTH
+    val isHeatmap = widgetType == WidgetType.HEATMAP
     val shape = RoundedCornerShape(16.dp)
-    // Summary previews use the target 4x1 height so the mini chart matches the real widget scale.
+    // Use the default launcher cell heights so each preview matches real widget scale.
     val previewHeight = when {
         isSummary -> 64.dp
         widgetType == WidgetType.SUMMARY_CHALLENGE -> 96.dp
+        isHeatmap -> 126.dp
         else -> 196.dp
     }
     Column(modifier = modifier.fillMaxWidth()) {
@@ -215,18 +221,27 @@ private fun WidgetPreview(
                 )
                 WidgetBackgroundMode.TRANSPARENT -> Modifier
             }
-            // The background fills the assigned preview frame; padding is applied once inside it.
+            // The heatmap handles its own edge-to-edge padding like the real widget; other
+            // previews keep the shared inner padding.
+            val horizontalPadding = if (isHeatmap) 0.dp else 12.dp
+            val verticalPadding = if (isHeatmap) 0.dp else 8.dp
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(previewBackground)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = horizontalPadding, vertical = verticalPadding),
                 contentAlignment = Alignment.TopStart
             ) {
                 if (isSummary) {
                     SummaryPreviewContent(widgetType, style, frameWidthDp, frameHeightDp)
                 } else {
-                    WidgetPreviewContent(widgetType, style)
+                    WidgetPreviewContent(
+                        widgetType = widgetType,
+                        style = style,
+                        entity = entity,
+                        widthDp = frameWidthDp,
+                        heightDp = frameHeightDp
+                    )
                 }
             }
         }
@@ -293,7 +308,13 @@ private fun SummaryPreviewContent(
 }
 
 @Composable
-private fun WidgetPreviewContent(widgetType: WidgetType, style: WidgetStyle) {
+private fun WidgetPreviewContent(
+    widgetType: WidgetType,
+    style: WidgetStyle,
+    entity: HeatmapEntityEnum,
+    widthDp: Float,
+    heightDp: Float
+) {
     when (widgetType) {
         WidgetType.SUMMARY_WEEK, WidgetType.SUMMARY_MONTH -> Unit
 
@@ -345,8 +366,25 @@ private fun WidgetPreviewContent(widgetType: WidgetType, style: WidgetStyle) {
         }
 
         WidgetType.HEATMAP -> {
-            Column {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            val context = LocalContext.current
+            val sampleEntries = remember { previewHeatmapEntries() }
+            val gridHeightDp = (heightDp - 27f - 2f - 4f).coerceAtLeast(40f)
+            val bitmap = remember(style, widthDp, heightDp, sampleEntries) {
+                WidgetGraphics.renderHeatmapBitmap(
+                    context = context,
+                    entries = sampleEntries,
+                    style = style,
+                    maxWidthDp = widthDp,
+                    maxHeightDp = gridHeightDp
+                )
+            }
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = "History",
                         color = style.textColor,
@@ -354,38 +392,21 @@ private fun WidgetPreviewContent(widgetType: WidgetType, style: WidgetStyle) {
                         maxLines = 1
                     )
                     Text(
-                        text = " · Sets",
+                        text = " · ${entity.getField()}",
                         color = style.secondaryTextColor,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1
                     )
                 }
-                Canvas(
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = "History heatmap preview",
+                    contentScale = ContentScale.FillBounds,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp)
-                        .height(96.dp)
-                ) {
-                    val cell = 10.dp.toPx()
-                    val gap = 2.dp.toPx()
-                    val corner = CornerRadius(2.5f.dp.toPx(), 2.5f.dp.toPx())
-                    val columns = ((size.width + gap) / (cell + gap)).toInt().coerceAtLeast(1)
-                    for (column in 0 until columns) {
-                        for (row in 0 until 7) {
-                            val active = (column * 7 + row) % 5 == 0
-                            drawRoundRect(
-                                color = if (active) {
-                                    style.heatmapCellColor.copy(alpha = 0.85f)
-                                } else {
-                                    style.heatmapEmptyColor
-                                },
-                                topLeft = Offset(column * (cell + gap), row * (cell + gap)),
-                                size = Size(cell, cell),
-                                cornerRadius = corner
-                            )
-                        }
-                    }
-                }
+                        .padding(top = 2.dp, bottom = 4.dp)
+                        .weight(1f)
+                )
             }
         }
 
@@ -411,6 +432,21 @@ private fun WidgetPreviewContent(widgetType: WidgetType, style: WidgetStyle) {
                 }
             }
         }
+    }
+}
+
+private fun previewHeatmapEntries(): List<ContributionEntry> {
+    val today = LocalDate.now()
+    return (0..150).map { offset ->
+        val date = today.minusDays(offset.toLong())
+        val weekend = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
+        val count = when {
+            weekend && offset % 2 == 0 -> 2f
+            offset % 5 == 0 -> 2f
+            offset % 3 == 0 -> 1f
+            else -> 0f
+        }
+        ContributionEntry(date = date, count = count, desc = "")
     }
 }
 
