@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -71,6 +72,7 @@ fun Navigation(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val packageInfo: PackageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
     val currentVersion = packageInfo.versionName
     val items = listOf(
@@ -132,6 +134,7 @@ fun Navigation(
                             if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
                         NavigationBarItem(
                             selected = isSelected, onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                                 if (!isSelected) {
                                     navController.navigate(item.destinationScreen) {
                                         launchSingleTop = true
