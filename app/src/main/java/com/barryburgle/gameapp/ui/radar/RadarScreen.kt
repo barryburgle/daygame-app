@@ -44,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -78,6 +79,7 @@ import com.barryburgle.gameapp.ui.utilities.BasicAnimatedVisibility
 import com.barryburgle.gameapp.ui.utilities.HorizontallyPagedCard
 import com.barryburgle.gameapp.ui.utilities.animation.AnimatedStaggeredItem
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
+import com.barryburgle.gameapp.ui.utilities.dialog.DialogOverlayState
 import com.barryburgle.gameapp.ui.utilities.getClipData
 import com.barryburgle.gameapp.ui.utilities.getShareableText
 import com.barryburgle.gameapp.ui.utilities.selection.DottedHorizontalPager
@@ -165,10 +167,16 @@ fun RadarScreen(
         }
     }
 
+    val blurBackground by animateDpAsState(
+        targetValue = if (DialogOverlayState.isDialogOpen) 10.dp else 0.dp,
+        animationSpec = tween(durationMillis = 350),
+        label = "blurBackground"
+    )
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .blur(blurBackground)
                 .offset(y = spaceFromTop - 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {

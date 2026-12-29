@@ -19,7 +19,9 @@ fun DateMaterialDialog(
     theme: String,
     onValueChange: (String) -> Unit
 ) {
-    TrackDialogOverlay()
+    if (dateDialogState.showing) {
+        TrackDialogOverlay()
+    }
     MaterialDialog(
         dialogState = dateDialogState, elevation = 10.dp, buttons = {
             positiveButton(

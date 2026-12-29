@@ -41,6 +41,7 @@ import com.barryburgle.gameapp.ui.tool.dialog.DismissButton
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.utilities.BasicAnimatedVisibility
 import com.barryburgle.gameapp.ui.utilities.FolderPickerTextbox
+import com.barryburgle.gameapp.ui.utilities.dialog.TrackDialogOverlay
 import com.barryburgle.gameapp.ui.utilities.setting.PercentSliderSetting
 import com.barryburgle.gameapp.ui.utilities.setting.SliderSetting
 import com.barryburgle.gameapp.ui.utilities.setting.SwitchSetting
@@ -91,6 +92,7 @@ fun RecordingsCard(
 
     // show path change confirmation, warn user about recording files about to be moved
     if (moveAllRecordingsShowConfirmation) {
+        TrackDialogOverlay()
         // number of existing recordings
         val movingCount = RecordingService.listRecordings(state.recordingsFolder)
             .count { RecordingService.isAppRecording(it) }
@@ -116,6 +118,7 @@ fun RecordingsCard(
     }
 
     if (resetLegacyRecordingsFolderShowConfirmation) {
+        TrackDialogOverlay()
         AlertDialog(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.shadow(elevation = 10.dp),

@@ -19,7 +19,9 @@ fun HourMaterialDialog(
     theme: String,
     onValueChange: (String) -> Unit
 ) {
-    TrackDialogOverlay()
+    if (hourDialogState.showing) {
+        TrackDialogOverlay()
+    }
     MaterialDialog(
         dialogState = hourDialogState, elevation = 10.dp, buttons = {
             positiveButton(

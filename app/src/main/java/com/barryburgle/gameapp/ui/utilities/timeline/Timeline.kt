@@ -251,6 +251,7 @@ fun Timeline(
         }
 
         if (showDeleteConfirmDialog && selectedPinPoint != null) {
+            com.barryburgle.gameapp.ui.utilities.dialog.TrackDialogOverlay()
             AlertDialog(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.shadow(elevation = 10.dp),

@@ -7,6 +7,8 @@ import android.provider.DocumentsContract
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -27,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +57,7 @@ import com.barryburgle.gameapp.ui.tool.dialog.LegacyRecordingsCacheProgress
 import com.barryburgle.gameapp.ui.tool.dialog.LegacyRecordingsCacheResultDialog
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.utilities.BlurStatusBar
+import com.barryburgle.gameapp.ui.utilities.dialog.DialogOverlayState
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -152,6 +156,11 @@ fun ToolsScreen(
             }
         }
     }
+    val blurBackground by animateDpAsState(
+        targetValue = if (DialogOverlayState.isDialogOpen) 10.dp else 0.dp,
+        animationSpec = tween(durationMillis = 350),
+        label = "blurBackground"
+    )
     if (state.isCleaning) {
         DeleteDialog(state = state, onEvent = onEvent, "Clear data", csvFindService)
     }
@@ -184,6 +193,7 @@ fun ToolsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .blur(blurBackground)
                 .offset(
                     y = spaceFromTop - 20.dp
                 ), verticalArrangement = Arrangement.spacedBy(spaceFromLeft)

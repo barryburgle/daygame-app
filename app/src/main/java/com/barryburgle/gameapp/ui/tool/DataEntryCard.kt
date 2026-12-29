@@ -10,6 +10,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import com.barryburgle.gameapp.event.ToolEvent
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
+import com.barryburgle.gameapp.ui.utilities.dialog.TrackDialogOverlay
 import com.barryburgle.gameapp.ui.utilities.setting.IconButtonSetting
 import com.barryburgle.gameapp.ui.utilities.setting.SwitchSetting
 import com.vanpra.composematerialdialogs.MaterialDialog
@@ -26,6 +27,9 @@ fun DataEntryCard(
     onEvent: (ToolEvent) -> Unit
 ) {
     val notificationHourDialogState = rememberMaterialDialogState()
+    if (notificationHourDialogState.showing) {
+        TrackDialogOverlay()
+    }
     MaterialDialog(
         dialogState = notificationHourDialogState,
         elevation = 10.dp,
