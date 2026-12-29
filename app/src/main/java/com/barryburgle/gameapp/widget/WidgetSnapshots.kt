@@ -216,7 +216,17 @@ class WidgetRepository(private val context: Context) {
         return HeatmapWidgetData(entity, entries)
     }
 
+    /**
+     * Only the most recent leads are sent to the widget. Glance's LazyColumn serializes every
+     * item (plus its click intents) into a single RemoteViews parcel, and the Binder transaction
+     * limit is ~1 MB: returning the whole lead table makes widget updates fail with
+     * TransactionTooLargeException and the launcher keeps showing "Can't show content".
+     */
     private suspend fun loadLeads(): List<Lead> {
-        return db?.leadDao?.getAll()?.first().orEmpty()
+        return db?.leadDao?.getAll()?.first().orEmpty().take(MAX_WIDGET_LEADS)
+    }
+
+    private companion object {
+        const val MAX_WIDGET_LEADS = 30
     }
 }
