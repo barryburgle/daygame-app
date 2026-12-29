@@ -81,12 +81,12 @@ fun HorizontallyPagedCard(
             MaterialTheme.colorScheme.surface
         ), shape = MaterialTheme.shapes.large
     ) {
-        Row(
-            horizontalArrangement = Arrangement.Center
+        Box(
+            modifier = Modifier.fillMaxWidth()
         ) {
             if (hasMedia) {
                 // TODO: support ig link -> cached thumbnail in card background (saved in a cache folder)
-                RenderMedia(backgroundMediaLocalUrl, cardShape)
+                RenderMedia(backgroundMediaLocalUrl, cardShape, Modifier.matchParentSize())
             }
             Row(
                 modifier = Modifier
