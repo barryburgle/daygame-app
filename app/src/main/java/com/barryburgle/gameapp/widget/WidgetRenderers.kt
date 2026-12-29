@@ -505,7 +505,7 @@ private fun LeadsWidgetContent(
 ) {
     val viewport = WidgetViewport.from(LocalSize.current, 280f, 180f)
     val showContactAction = viewport.widthDp >= 240f
-    WidgetSurface(context, style) {
+    WidgetSurface(context, style, open = WidgetIntents.OPEN_HOME) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
