@@ -35,8 +35,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -61,25 +61,26 @@ fun HorizontallyPagedCard(
     firstActionButtonIconGlowing: Boolean = false,
     onFirstActionButtonClick: () -> Unit,
     onShareActionButtonClick: () -> Unit,
-    onTouchToEditClick: () -> Unit
+    onTouchToEditClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val hasMedia = !backgroundMediaLocalUrl.isNullOrBlank()
     val textColor = MaterialTheme.colorScheme.onPrimary
     val context = LocalContext.current
-    val cardShape = RoundedCornerShape(16.dp)
+    val cardShape = MaterialTheme.shapes.large
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxHeight()
             .fillMaxWidth()
             .padding(10.dp)
             .shadow(
-                elevation = 8.dp, shape = MaterialTheme.shapes.large
+                elevation = 8.dp, shape = cardShape
             )
             .clickable {
                 onTouchToEditClick()
             }, colors = CardDefaults.cardColors(
             MaterialTheme.colorScheme.surface
-        ), shape = MaterialTheme.shapes.large
+        ), shape = cardShape
     ) {
         Box(
             modifier = Modifier.fillMaxWidth()
@@ -197,7 +198,7 @@ fun HorizontallyPagedCard(
 
 @Composable
 private fun RenderMedia(
-    backgroundMediaLocalUrl: String, cardShape: RoundedCornerShape, modifier: Modifier = Modifier
+    backgroundMediaLocalUrl: String, cardShape: Shape, modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier.clip(cardShape)
@@ -214,24 +215,6 @@ private fun RenderMedia(
                 contentScale = ContentScale.Crop
             )
         }
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            Color.Transparent,
-                            Color.Transparent,
-                            Color.Transparent,
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.95f),
-                            MaterialTheme.colorScheme.primary,
-                        )
-                    )
-                )
-        )
     }
 }
 
