@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,8 +58,6 @@ fun <T> DottedHorizontalPager(
     }
 }
 
-private const val MAX_FULL_DOTS = 10
-
 @Composable
 private fun DottedPagerIndicator(
     pagerState: PagerState,
@@ -70,8 +67,6 @@ private fun DottedPagerIndicator(
 ) {
     val activeColor = MaterialTheme.colorScheme.primary
     val inactiveColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val miniFirstColor = inactiveColor.copy(alpha = 0.45f)
-    val miniSecondColor = inactiveColor.copy(alpha = 0.28f)
     val indicatorHeight = 16.dp
 
     Canvas(
@@ -99,21 +94,6 @@ private fun DottedPagerIndicator(
             pagerState.currentPage.toFloat()
         }
 
-        if (pageCount <= MAX_FULL_DOTS) {
-            val firstCenter = centerX - (pageCount - 1) * slotSpacing / 2f
-            for (index in 0 until pageCount) {
-                val selection = (1f - abs(index - position)).coerceIn(0f, 1f)
-                val radius = unselectedRadius + (selectedRadius - unselectedRadius) * selection
-                val color = lerp(inactiveColor.copy(alpha = 0.35f), activeColor, selection)
-                drawCircle(
-                    color = color,
-                    radius = radius,
-                    center = Offset(firstCenter + index * slotSpacing, centerY)
-                )
-            }
-            return@Canvas
-        }
-
         // The strip is centered on the continuous pager position, so the whole dotted row flows
         // sideways with the card and the current page stays under the center highlight.
         val maxDistance = 5f
@@ -136,60 +116,5 @@ private fun DottedPagerIndicator(
                 center = Offset(centerX + (index - position) * slotSpacing, centerY)
             )
         }
-
-        // Overflow dots: two progressively smaller dots on each side that still has hidden
-        // pages. They slide out from behind the centered strip and fade when the window is at
-        // its edge, so only the side with remaining pages shows them.
-        val halfSpan = (MAX_FULL_DOTS - 1) * slotSpacing / 2f
-        val miniGap = slotSpacing * 0.9f
-        val secondMiniGap = miniGap + slotSpacing * 0.65f
-        val firstMiniRadius = 2.2.dp.toPx()
-        val secondMiniRadius = 1.4.dp.toPx()
-
-        val leftVisibility = (position - halfSpan / slotSpacing).coerceIn(0f, 1f)
-        val rightVisibility = ((pageCount - 1 - position) - halfSpan / slotSpacing)
-            .coerceIn(0f, 1f)
-
-        if (leftVisibility > 0f) {
-            drawMiniDot(
-                centerX = centerX - halfSpan - miniGap * leftVisibility,
-                centerY = centerY,
-                radius = firstMiniRadius,
-                color = miniFirstColor.copy(alpha = miniFirstColor.alpha * leftVisibility)
-            )
-            drawMiniDot(
-                centerX = centerX - halfSpan - secondMiniGap * leftVisibility,
-                centerY = centerY,
-                radius = secondMiniRadius,
-                color = miniSecondColor.copy(alpha = miniSecondColor.alpha * leftVisibility)
-            )
-        }
-        if (rightVisibility > 0f) {
-            drawMiniDot(
-                centerX = centerX + halfSpan + miniGap * rightVisibility,
-                centerY = centerY,
-                radius = firstMiniRadius,
-                color = miniFirstColor.copy(alpha = miniFirstColor.alpha * rightVisibility)
-            )
-            drawMiniDot(
-                centerX = centerX + halfSpan + secondMiniGap * rightVisibility,
-                centerY = centerY,
-                radius = secondMiniRadius,
-                color = miniSecondColor.copy(alpha = miniSecondColor.alpha * rightVisibility)
-            )
-        }
     }
-}
-
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMiniDot(
-    centerX: Float,
-    centerY: Float,
-    radius: Float,
-    color: Color
-) {
-    drawCircle(
-        color = color,
-        radius = radius,
-        center = Offset(centerX, centerY)
-    )
 }
