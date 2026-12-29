@@ -353,7 +353,11 @@ fun RadarScreen(
                             },
                             onTouchToEditClick = {
                                 onEvent(RadarEvent.EditPing(ping))
-                            })
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(215.dp)
+                        )
                     }
                 }
             }
