@@ -16,6 +16,7 @@ object WidgetIntents {
     const val OPEN_LEAD_HISTORY = "lead_history"
     const val OPEN_LEAD_EDIT = "lead_edit"
     const val OPEN_STATS = "stats"
+    const val OPEN_HOME = "home"
 
     fun openAppIntent(
         context: Context,

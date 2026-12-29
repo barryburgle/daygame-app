@@ -28,6 +28,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
@@ -50,6 +53,7 @@ import com.barryburgle.gameapp.ui.stats.StatsViewModel
 import com.barryburgle.gameapp.ui.theme.GameAppOriginalTheme
 import com.barryburgle.gameapp.ui.tool.ToolViewModel
 import com.barryburgle.gameapp.ui.utilities.dialog.passInitialValue
+import com.barryburgle.gameapp.widget.WidgetIntents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
@@ -194,6 +198,10 @@ class MainActivity : ComponentActivity() {
         moveTaskToBack(true)
     }
 
+    private var deepLinkOpen by mutableStateOf<String?>(null)
+    private var deepLinkLeadId by mutableStateOf<Long?>(null)
+    private var deepLinkEventId by mutableIntStateOf(0)
+
     private fun handleShortcut(intent: Intent?) {
         if (intent?.getStringExtra("shortcut_type") == "add_item") {
             triggerLiveSession(inputViewModel::onEvent, inputViewModel.state.value)
@@ -201,10 +209,33 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun handleWidgetIntent(intent: Intent?) {
+        if (intent == null) return
+        val open = intent.getStringExtra(WidgetIntents.EXTRA_OPEN) ?: return
+        val leadId = if (intent.hasExtra(WidgetIntents.EXTRA_LEAD_ID)) {
+            intent.getLongExtra(WidgetIntents.EXTRA_LEAD_ID, -1L).takeIf { it >= 0L }
+        } else {
+            null
+        }
+        intent.removeExtra(WidgetIntents.EXTRA_OPEN)
+        intent.removeExtra(WidgetIntents.EXTRA_LEAD_ID)
+        deepLinkOpen = open
+        deepLinkLeadId = leadId
+        deepLinkEventId++
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShortcut(intent)
+        handleWidgetIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleShortcut(intent)
         createNotificationChannel()
+        handleShortcut(intent)
+        handleWidgetIntent(intent)
         lifecycleScope.launch(Dispatchers.IO) {
             checkForUpdates()
         }
@@ -230,7 +261,14 @@ class MainActivity : ComponentActivity() {
                     radarOnEvent = radarViewModel::onEvent,
                     radarOnGameEvent = radarViewModel::onGameEvent,
                     statsOnEvent = statsViewModel::onEvent,
-                    toolOnEvent = toolViewModel::onEvent
+                    toolOnEvent = toolViewModel::onEvent,
+                    deepLinkOpen = deepLinkOpen,
+                    deepLinkLeadId = deepLinkLeadId,
+                    deepLinkEventId = deepLinkEventId,
+                    onDeepLinkHandled = {
+                        deepLinkOpen = null
+                        deepLinkLeadId = null
+                    }
                 )
             }
         }

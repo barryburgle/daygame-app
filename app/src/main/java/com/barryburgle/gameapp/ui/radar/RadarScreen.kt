@@ -5,7 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +78,6 @@ import com.barryburgle.gameapp.ui.theme.AlertLow
 import com.barryburgle.gameapp.ui.theme.AlertMid
 import com.barryburgle.gameapp.ui.utilities.BasicAnimatedVisibility
 import com.barryburgle.gameapp.ui.utilities.HorizontallyPagedCard
-import com.barryburgle.gameapp.ui.utilities.animation.AnimatedStaggeredItem
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
 import com.barryburgle.gameapp.ui.utilities.dialog.DialogOverlayState
 import com.barryburgle.gameapp.ui.utilities.getClipData
@@ -85,6 +85,7 @@ import com.barryburgle.gameapp.ui.utilities.getShareableText
 import com.barryburgle.gameapp.ui.utilities.selection.DottedHorizontalPager
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.MediumTitleText
+import com.barryburgle.gameapp.widget.WidgetIntents
 
 @Composable
 fun RadarScreen(
@@ -94,9 +95,30 @@ fun RadarScreen(
     spaceFromLeft: Dp,
     spaceFromTop: Dp,
     spaceFromBottom: Dp,
-    bottomBarHeight: Dp = 0.dp
+    bottomBarHeight: Dp = 0.dp,
+    deepLinkOpen: String? = null,
+    deepLinkLeadId: Long? = null,
+    deepLinkEventId: Int = 0,
+    onDeepLinkHandled: () -> Unit = {}
 ) {
     var historyLead by remember { mutableStateOf<Lead?>(null) }
+    LaunchedEffect(deepLinkEventId, deepLinkOpen, deepLinkLeadId, state.allLeads) {
+        if (deepLinkLeadId != null &&
+            (deepLinkOpen == WidgetIntents.OPEN_LEAD_HISTORY || deepLinkOpen == WidgetIntents.OPEN_LEAD_EDIT)
+        ) {
+            val lead = state.allLeads.firstOrNull { it.id == deepLinkLeadId }
+            if (lead != null) {
+                if (deepLinkOpen == WidgetIntents.OPEN_LEAD_EDIT) {
+                    onEvent(RadarEvent.EditLead(lead, true))
+                } else {
+                    historyLead = lead
+                }
+                onDeepLinkHandled()
+            } else if (state.allLeads.isNotEmpty()) {
+                onDeepLinkHandled()
+            }
+        }
+    }
     val recordingReviewsWithFiles = remember(
         state.allRecordingReviews,
         state.recordings,

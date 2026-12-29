@@ -187,7 +187,7 @@ private fun SummaryWidgetContent(
     style: WidgetStyle
 ) {
     val viewport = WidgetViewport.from(LocalSize.current, 280f, 64f)
-    WidgetSurface(context, style) {
+    WidgetSurface(context, style, open = WidgetIntents.OPEN_HOME) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -288,7 +288,7 @@ private fun ChallengeWidgetContent(
     style: WidgetStyle
 ) {
     val viewport = WidgetViewport.from(LocalSize.current, 280f, 64f)
-    WidgetSurface(context, style) {
+    WidgetSurface(context, style, open = WidgetIntents.OPEN_HOME) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()

@@ -22,10 +22,16 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -50,6 +56,7 @@ import com.barryburgle.gameapp.ui.stats.state.StatsState
 import com.barryburgle.gameapp.ui.tool.ToolsScreen
 import com.barryburgle.gameapp.ui.tool.isNewerVersion
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
+import com.barryburgle.gameapp.widget.WidgetIntents
 
 private val NavigationBarContentHeight = 75.dp
 
@@ -66,14 +73,49 @@ fun Navigation(
     radarOnEvent: (RadarEvent) -> Unit,
     radarOnGameEvent: (GameEvent) -> Unit,
     statsOnEvent: (StatsEvent) -> Unit,
-    toolOnEvent: (ToolEvent) -> Unit
+    toolOnEvent: (ToolEvent) -> Unit,
+    deepLinkOpen: String? = null,
+    deepLinkLeadId: Long? = null,
+    deepLinkEventId: Int = 0,
+    onDeepLinkHandled: () -> Unit = {}
 ) {
     val navController = rememberNavController()
+    val currentDeepLinkOpen = rememberUpdatedState(deepLinkOpen)
+    val currentDeepLinkLeadId = rememberUpdatedState(deepLinkLeadId)
+    val currentDeepLinkEventId = rememberUpdatedState(deepLinkEventId)
+    val currentOnDeepLinkHandled = rememberUpdatedState(onDeepLinkHandled)
+    var homeScrollToTopSignal by remember { mutableIntStateOf(0) }
+    LaunchedEffect(deepLinkOpen, deepLinkLeadId, deepLinkEventId) {
+        when (deepLinkOpen) {
+            WidgetIntents.OPEN_HOME -> {
+                navController.navigate(Screen.InputScreen.route) {
+                    popUpTo(Screen.InputScreen.route) { inclusive = false }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+                homeScrollToTopSignal++
+                onDeepLinkHandled()
+            }
+            WidgetIntents.OPEN_LEAD_HISTORY,
+            WidgetIntents.OPEN_LEAD_EDIT -> {
+                // RadarScreen consumes the deep link once the lead is available, then calls
+                // onDeepLinkHandled(). Clearing it here would lose the selected lead.
+                navController.navigate(Screen.RadarScreen.route) {
+                    launchSingleTop = true
+                }
+            }
+            WidgetIntents.OPEN_STATS -> {
+                navController.navigate(Screen.OutputScreen.route) {
+                    launchSingleTop = true
+                }
+                onDeepLinkHandled()
+            }
+        }
+    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    var homeScrollToTopSignal by remember { mutableIntStateOf(0) }
     val packageInfo: PackageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
     val currentVersion = packageInfo.versionName
     val items = listOf(
@@ -135,7 +177,7 @@ fun Navigation(
                             if (isSelected) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimary
                         NavigationBarItem(
                             selected = isSelected, onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                                 if (!isSelected) {
                                     navController.navigate(item.destinationScreen) {
                                         launchSingleTop = true
@@ -217,7 +259,11 @@ fun Navigation(
                     spaceFromLeft = spaceFromLeft,
                     spaceFromTop = spaceFromTop,
                     spaceFromBottom = spaceFromBottom,
-                    bottomBarHeight = padding.calculateBottomPadding()
+                    bottomBarHeight = padding.calculateBottomPadding(),
+                    deepLinkOpen = currentDeepLinkOpen.value,
+                    deepLinkLeadId = currentDeepLinkLeadId.value,
+                    deepLinkEventId = currentDeepLinkEventId.value,
+                    onDeepLinkHandled = currentOnDeepLinkHandled.value
                 )
             }
             composable(route = Screen.StatsScreen.route, enterTransition = {
