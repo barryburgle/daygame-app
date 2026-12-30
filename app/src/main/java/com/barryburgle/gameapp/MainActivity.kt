@@ -211,14 +211,20 @@ class MainActivity : ComponentActivity() {
 
     private fun handleWidgetIntent(intent: Intent?) {
         if (intent == null) return
-        val open = intent.getStringExtra(WidgetIntents.EXTRA_OPEN) ?: return
+        val widgetUri = intent.data?.takeIf { it.scheme == "daygame" && it.host == "widget" }
+        val open = intent.getStringExtra(WidgetIntents.EXTRA_OPEN)
+            ?: widgetUri?.pathSegments?.getOrNull(0)?.takeIf { it != "app" }
+            ?: return
         val leadId = if (intent.hasExtra(WidgetIntents.EXTRA_LEAD_ID)) {
             intent.getLongExtra(WidgetIntents.EXTRA_LEAD_ID, -1L).takeIf { it >= 0L }
         } else {
-            null
+            widgetUri?.pathSegments?.getOrNull(1)?.toLongOrNull()?.takeIf { it >= 0L }
         }
-        intent.removeExtra(WidgetIntents.EXTRA_OPEN)
-        intent.removeExtra(WidgetIntents.EXTRA_LEAD_ID)
+        // Store a cleaned copy so the intent held by the widget/PendingIntent is never mutated.
+        setIntent(Intent(intent).apply {
+            removeExtra(WidgetIntents.EXTRA_OPEN)
+            removeExtra(WidgetIntents.EXTRA_LEAD_ID)
+        })
         deepLinkOpen = open
         deepLinkLeadId = leadId
         deepLinkEventId++

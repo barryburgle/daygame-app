@@ -23,7 +23,16 @@ object WidgetIntents {
         open: String? = null,
         leadId: Long? = null
     ): Intent {
+        // A unique data URI per widget action prevents Glance's PendingIntents from being
+        // conflated when rows differ only by extras (for example different lead ids).
+        val uniqueUri = Uri.Builder()
+            .scheme("daygame")
+            .authority("widget")
+            .appendPath(open ?: "app")
+            .appendPath((leadId ?: -1L).toString())
+            .build()
         return Intent(context, MainActivity::class.java).apply {
+            data = uniqueUri
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_CLEAR_TOP or
