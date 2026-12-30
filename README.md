@@ -1,3 +1,12 @@
+> [!Caution]
+>
+> Starting in March 2027, Android will require all apps to be registered by verified developers
+> in order to be installed on certified Android devices.
+> It means that **Daygame will no longer be easily installable** on any certified
+> Android device and a one-time setup with a 24-hour wait will be needed.
+>
+> https://keepandroidopen.org/
+
 <div align="center">
 <br />
 <img src="resources/screen/screens.png">
