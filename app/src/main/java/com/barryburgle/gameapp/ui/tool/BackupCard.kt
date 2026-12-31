@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.barryburgle.gameapp.event.GenericEvent
 import com.barryburgle.gameapp.event.ToolEvent
 import com.barryburgle.gameapp.service.csv.CSVFindService
 import com.barryburgle.gameapp.service.exchange.DataExchangeService
@@ -135,8 +134,7 @@ fun BackupCard(
                             text = "Keep last ${state.lastBackup} backups",
                             count = state.lastBackup,
                             description = "The app will keep only the last ${state.lastBackup} backups in the backup folder for all the backed up tables (min 1 to max 10)",
-                            onEvent = onEvent as (GenericEvent) -> Unit,
-                            saveEvent = ToolEvent::SetLastBackup
+                            onCountChange = { onEvent(ToolEvent.SetLastBackup(it.toString())) }
                         )
                         IconButtonSetting(
                             text = "Import all backups",

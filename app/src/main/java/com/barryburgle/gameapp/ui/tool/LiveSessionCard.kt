@@ -6,7 +6,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.barryburgle.gameapp.event.GenericEvent
 import com.barryburgle.gameapp.event.ToolEvent
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import com.barryburgle.gameapp.ui.utilities.setting.CountSetting
@@ -64,8 +63,7 @@ fun LiveSessionCard(
             text = "Sitting reminder every ${state.liveSessionSittingReminderInterval} minutes",
             count = state.liveSessionSittingReminderInterval,
             countBy = 5,
-            onEvent = onEvent as (GenericEvent) -> Unit,
-            saveEvent = ToolEvent::SetLiveSessionSittingReminderInterval
+            onCountChange = { onEvent(ToolEvent.SetLiveSessionSittingReminderInterval(it.toString())) }
         )
         Spacer(modifier = Modifier.height(5.dp))
         SwitchSetting(
@@ -81,8 +79,7 @@ fun LiveSessionCard(
             description = "After every new lead insertion a notification will be scheduled in ${state.writeHerReminderInterval} minutes to remind you to write her",
             count = state.writeHerReminderInterval,
             countBy = 5,
-            onEvent = onEvent as (GenericEvent) -> Unit,
-            saveEvent = ToolEvent::SetWriteHerReminderInterval
+            onCountChange = { onEvent(ToolEvent.SetWriteHerReminderInterval(it.toString())) }
         )
         Spacer(modifier = Modifier.height(5.dp))
         SwitchSetting(
@@ -104,8 +101,7 @@ fun LiveSessionCard(
             description = "Press the stopwatch button on Live Session card just before starting the set and receive ${state.pullOClockReminderInterval} minutes later a gentle stealthy reminder to close/pull for iDate",
             count = state.pullOClockReminderInterval,
             countBy = 1,
-            onEvent = onEvent as (GenericEvent) -> Unit,
-            saveEvent = ToolEvent::SetPullOClockReminderInterval
+            onCountChange = { onEvent(ToolEvent.SetPullOClockReminderInterval(it.toString())) }
         )
     }
 }
