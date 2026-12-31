@@ -16,12 +16,14 @@ import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.model.enums.EventTypeEnum
 import com.barryburgle.gameapp.model.lead.Lead
 import com.barryburgle.gameapp.model.recording.RecordingState
+import com.barryburgle.gameapp.model.recording.RecordingStateEnum
 import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.service.AbstractSessionService
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.ui.input.EventRecording
 import com.barryburgle.gameapp.ui.input.ShakeToRollDice
+import com.barryburgle.gameapp.ui.input.rememberDiceRollState
 import com.barryburgle.gameapp.ui.input.dialog.LiveSessionInputButtons
 import com.barryburgle.gameapp.ui.input.dialog.text.WavyPlaceholder
 import com.barryburgle.gameapp.ui.utilities.quantifier.DescribedQuantifier
@@ -48,7 +50,8 @@ fun LiveSessionBody(
     onAddLead: () -> Unit = {},
     liveSessionShakeDiceEnabled: Boolean = false
 ) {
-    ShakeToRollDice(enabled = liveSessionShakeDiceEnabled)
+    val diceRollState = rememberDiceRollState()
+    ShakeToRollDice(enabled = liveSessionShakeDiceEnabled, state = diceRollState)
     var setsCount = abstractSession.sets + liveSessionLeads
     var convosCount = abstractSession.convos + liveSessionLeads
     var contactsCount = abstractSession.contacts + liveSessionLeads
@@ -71,6 +74,8 @@ fun LiveSessionBody(
         pullOClockReminderInterval = pullOClockReminderInterval,
         recordingState = recordingState,
         showRecordingButtons = recordingsEnabled,
+        liveSessionShakeDiceEnabled = liveSessionShakeDiceEnabled,
+        onRollDice = { diceRollState.roll() },
         onAddLead = onAddLead,
         onTapRecordingStart = {
             onEvent(GameEvent.TapRecordingStart(abstractSession.id!!, pullOClockReminderInterval))
@@ -78,13 +83,20 @@ fun LiveSessionBody(
         onTapRecordingStop = { onEvent(GameEvent.TapRecordingStop) },
         onTapRecordingDiscard = { onEvent(GameEvent.TapRecordingDiscard(it)) },
     )
-    if (liveSessionShakeDiceEnabled) {
+    val isRecording = recordingState.state == RecordingStateEnum.RECORDING
+    if (isRecording || liveSessionShakeDiceEnabled) {
         Spacer(modifier = Modifier.height(6.dp))
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
-            WavyPlaceholder(text = "Shake your phone to roll the Daygame Dice")
+            WavyPlaceholder(
+                text = if (isRecording) {
+                    "Long press the stop button to discard recording"
+                } else {
+                    "Shake your phone to roll the Daygame Dice"
+                }
+            )
         }
     }
     Spacer(modifier = Modifier.height(12.dp))

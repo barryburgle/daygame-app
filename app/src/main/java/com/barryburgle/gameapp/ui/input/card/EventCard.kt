@@ -129,6 +129,7 @@ fun EventCard(
     legacyRecordingFolder: String = "",
     syncLegacyRecordings: Boolean = false,
     pullOClockReminderInterval: Int = 7,
+    liveSessionShakeDiceEnabled: Boolean = true,
     allSessions: List<AbstractSession> = emptyList(),
     allSets: List<SingleSet> = emptyList(),
     allDates: List<Date> = emptyList(),
@@ -423,6 +424,30 @@ fun EventCard(
         }
     }
 
+    val addLeadToLiveSession: () -> Unit = {
+        val liveSession = sortableGameEvent.event as AbstractSession
+        if (followCount) {
+            onEvent(
+                GameEvent.SetContactsLive(
+                    liveSession, liveSession.contacts + 1, true
+                )
+            )
+        }
+        liveSessionLeads += 1
+        onEvent(GameEvent.SwitchSaveLeadToLiveSession)
+        onEvent(GameEvent.SetLeadSessionId(liveSession.id!!))
+        onEvent(GameEvent.SwitchJustSaved)
+        onEvent(GameEvent.ShowLeadDialog(true, true))
+        shareEvent(
+            liveSessionShareEnabled,
+            copyReportOnClipboard,
+            "lead",
+            "\uD83D\uDC67",
+            localContext,
+            clipboardManager
+        )
+    }
+
     Card(
         modifier = cardModifier, colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -495,8 +520,8 @@ fun EventCard(
                             LargeTitleText(eventTitle, true)
                         }
                         Row(
-                            modifier = Modifier.width(160.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = if (isLiveSession) Modifier else Modifier.width(160.dp),
+                            horizontalArrangement = if (isLiveSession) Arrangement.spacedBy(14.dp) else Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconShadowButton(
@@ -598,36 +623,7 @@ fun EventCard(
                                 imageVector = Icons.Default.Share,
                                 contentDescription = "Share Event"
                             )
-                            if (isLiveSession) {
-                                IconShadowButton(
-                                    onClick = {
-                                        var liveSession = sortableGameEvent.event as AbstractSession
-                                        if (followCount) {
-                                            onEvent(
-                                                GameEvent.SetContactsLive(
-                                                    liveSession, liveSession.contacts + 1, true
-                                                )
-                                            )
-                                        }
-                                        liveSessionLeads += 1
-                                        onEvent(GameEvent.SwitchSaveLeadToLiveSession)
-                                        onEvent(GameEvent.SetLeadSessionId(liveSession.id!!))
-                                        onEvent(GameEvent.SwitchJustSaved)
-                                        onEvent(GameEvent.ShowLeadDialog(true, true))
-                                        shareEvent(
-                                            liveSessionShareEnabled,
-                                            copyReportOnClipboard,
-                                            "lead",
-                                            "\uD83D\uDC67",
-                                            localContext,
-                                            clipboardManager
-                                        )
-
-                                    },
-                                    imageVector = Icons.Default.PersonAddAlt1,
-                                    contentDescription = "Add Lead to Live Session"
-                                )
-                            } else {
+                            if (!isLiveSession) {
                                 IconShadowButton(
                                     onClick = {
                                         onEvent(GameEvent.EmptyLeads)
@@ -835,7 +831,9 @@ fun EventCard(
                                     pinPoints,
                                     leads,
                                     pullOClockReminderInterval,
-                                    onMapClick = { showMapDialog = true }
+                                    onMapClick = { showMapDialog = true },
+                                    onAddLead = addLeadToLiveSession,
+                                    liveSessionShakeDiceEnabled = liveSessionShakeDiceEnabled
                                 )
                             } else if (AbstractSession::class.java.simpleName.equals(
                                     sortableGameEvent.classType
