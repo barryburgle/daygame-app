@@ -1,6 +1,7 @@
 package com.barryburgle.gameapp.service.notification
 
 import android.Manifest
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
@@ -19,6 +20,7 @@ import com.barryburgle.gameapp.dao.setting.SettingDao
 import com.barryburgle.gameapp.database.DaygameAppDatabase
 import com.barryburgle.gameapp.model.enums.EventTypeEnum
 import com.barryburgle.gameapp.model.pinpoint.PinPointTypeEnum
+import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.session.PinPoint
 import com.barryburgle.gameapp.service.EntityService
 import com.barryburgle.gameapp.service.batch.BatchSessionService
@@ -29,11 +31,17 @@ import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlin.coroutines.resume
 
 class PersistentNotificationService : Service() {
@@ -47,19 +55,73 @@ class PersistentNotificationService : Service() {
     }
 
     private var startHour: String? = null
+    private var sessionStartMillis: Long? = null
     private var isFollowCountActive: Boolean = false
     private val fusedLocationClient by lazy {
         LocationServices.getFusedLocationProviderClient(this)
     }
     private var pastStickingPoints: String = ""
+    private var currentSets: Int = 0
+    private var currentConversations: Int = 0
+    private var currentContacts: Int = 0
+    private var foregroundStarted: Boolean = false
+    private var tickerJob: Job? = null
 
     private fun updateServiceState(intent: Intent?) {
         if (intent?.hasExtra(LIVE_SESSIONS_START_HOUR) == true) {
             startHour = intent.getStringExtra(LIVE_SESSIONS_START_HOUR)
+            sessionStartMillis = System.currentTimeMillis()
         }
         if (intent?.hasExtra(IS_FOLLOW_COUNT_ACTIVE) == true) {
             isFollowCountActive = intent.getBooleanExtra(IS_FOLLOW_COUNT_ACTIVE, false)
         }
+    }
+
+    private fun resolveSessionStartMillis(liveSession: AbstractSession?): Long? {
+        sessionStartMillis?.let { return it }
+        val rawStartHour = liveSession?.startHour ?: return null
+        val timePart = if (rawStartHour.length >= 16) rawStartHour.substring(11, 16) else rawStartHour
+        val datePart = liveSession.date.take(10)
+        return try {
+            val date = if (datePart.length == 10) LocalDate.parse(datePart) else LocalDate.now()
+            val time = LocalTime.parse(timePart)
+            LocalDateTime.of(date, time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun ensureTicker() {
+        if (tickerJob?.isActive == true) return
+        tickerJob = CoroutineScope(Dispatchers.Main).launch {
+            while (isActive) {
+                delay(60_000L)
+                updateNotification(
+                    currentSets,
+                    currentConversations,
+                    currentContacts,
+                    pastStickingPoints
+                )
+            }
+        }
+    }
+
+    private fun formatElapsedTime(): String {
+        val startMillis = sessionStartMillis
+        if (startMillis == null) {
+            return if (startHour != null) "Session started at $startHour" else "Live session"
+        }
+        val elapsedMinutes = ((System.currentTimeMillis() - startMillis) / 60_000L).coerceAtLeast(0L)
+        if (elapsedMinutes < 1L) {
+            return "Live session just started"
+        }
+        val hours = elapsedMinutes / 60L
+        val minutes = elapsedMinutes % 60L
+        val parts = buildList {
+            if (hours > 0L) add("$hours ${if (hours == 1L) "hour" else "hours"}")
+            if (minutes > 0L) add("$minutes ${if (minutes == 1L) "minute" else "minutes"}")
+        }
+        return "Live session started ${parts.joinToString(" ")} ago"
     }
 
     private fun handleNewSetAction(
@@ -350,6 +412,7 @@ class PersistentNotificationService : Service() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val liveSession = abstractSessionDao.getLastLiveSession().firstOrNull()
+                resolveSessionStartMillis(liveSession)?.let { sessionStartMillis = it }
                 val fetchedLastStickingPoints =
                     abstractSessionDao.getLastSessionStickingPoints().firstOrNull()
                 if (!fetchedLastStickingPoints.isNullOrEmpty()) {
@@ -399,7 +462,10 @@ class PersistentNotificationService : Service() {
             }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val titleText = "Session started at $startHour"
+        currentSets = sets
+        currentConversations = conversations
+        currentContacts = contacts
+        val titleText = formatElapsedTime()
         var contentText =
             if (!pastSessionStickingPoints.isNullOrEmpty()) "Last sticking points:\n$pastSessionStickingPoints\n" else ""
         if (sets > 0) {
@@ -439,12 +505,26 @@ class PersistentNotificationService : Service() {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(100, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        if (!foregroundStarted) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(100, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(100, notification)
+            }
+            foregroundStarted = true
         } else {
-            startForeground(100, notification)
+            getSystemService(NOTIFICATION_SERVICE)?.let {
+                (it as NotificationManager).notify(100, notification)
+            }
         }
+        ensureTicker()
 
         return START_STICKY
+    }
+
+    override fun onDestroy() {
+        tickerJob?.cancel()
+        tickerJob = null
+        super.onDestroy()
     }
 }

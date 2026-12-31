@@ -11,6 +11,7 @@
 - Enhance your recordings playback with adjustable noise suppression and compression effects 🎚️
 - Control recordings playback from the notification with pause/resume, rewind and forward buttons 🔔
 - Export, import, back up and delete your recording reviews together with the rest of your data 📝
+- Time spent in session on Live Session persistent notification ⏳
 - Haptic feedback on navigation bar buttons tap 📳
 - Scroll to top tapping home button 🔝
 
