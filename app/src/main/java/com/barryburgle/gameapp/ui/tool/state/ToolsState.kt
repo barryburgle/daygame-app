@@ -117,6 +117,7 @@ data class ToolsState(
     override var liveSessionSittingReminderEnabled: Boolean = true,
     override var liveSessionSittingReminderInterval: Int = 30,
     override var liveSessionShareEnabled: Boolean = true,
+    override var liveSessionShakeDiceEnabled: Boolean = true,
     override var writeHerAfterReminderEnabled: Boolean = true,
     override var writeHerReminderInterval: Int = 60,
     override var pullOClockReminderInterval: Int = 7,

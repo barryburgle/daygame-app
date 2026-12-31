@@ -95,6 +95,7 @@ interface SettingDao {
         const val WRITE_HER_REMINDER_INTERVAL_ID: String =
             "write_her_reminder_interval"
         const val LIVE_SESSION_SHARE_ENABLED_ID: String = "live_session_share_enabled"
+        const val LIVE_SESSION_SHAKE_DICE_ENABLED_ID: String = "live_session_shake_dice_enabled"
 
         const val PULL_O_CLOCK_REMINDER_INTERVAL_ID: String =
             "pull_o_clock_reminder_interval"
@@ -184,6 +185,7 @@ interface SettingDao {
         const val DEFAULT_LIVE_SESSION_SITTING_REMINDER_FLAG: String = "true"
         const val DEFAULT_LIVE_SESSION_SITTING_REMINDER_INTERVAL: String = "30"
         const val DEFAULT_LIVE_SESSION_SHARE_FLAG: String = "false"
+        const val DEFAULT_LIVE_SESSION_SHAKE_DICE_FLAG: String = "true"
         const val QUERY_LAST_SESSIONS_SHOWN =
             "SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_LAST_SESSIONS_SHOWN}' ELSE value END FROM setting WHERE id = '${LAST_SESSIONS_SHOWN_ID}'"
         const val QUERY_LAST_WEEKS_SHOWN =
@@ -440,4 +442,7 @@ interface SettingDao {
 
     @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_LIVE_SESSION_SHARE_FLAG}' ELSE value END FROM setting WHERE id = '${LIVE_SESSION_SHARE_ENABLED_ID}'")
     fun getLiveSessionShareEnabled(): Flow<String>
+
+    @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_LIVE_SESSION_SHAKE_DICE_FLAG}' ELSE value END FROM setting WHERE id = '${LIVE_SESSION_SHAKE_DICE_ENABLED_ID}'")
+    fun getLiveSessionShakeDiceEnabled(): Flow<String>
 }

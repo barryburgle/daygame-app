@@ -34,6 +34,7 @@ import com.barryburgle.gameapp.ui.CombineEighteen
 import com.barryburgle.gameapp.ui.CombineFive
 import com.barryburgle.gameapp.ui.CombineFour
 import com.barryburgle.gameapp.ui.CombineFourteen
+import com.barryburgle.gameapp.ui.CombineFiftheen
 import com.barryburgle.gameapp.ui.CombineSix
 import com.barryburgle.gameapp.ui.CombineTwelve
 import com.barryburgle.gameapp.ui.CombineTwenty
@@ -216,7 +217,7 @@ class ToolViewModel(
         )
     }
 
-    val _liveSessionSettingState: Flow<LiveSessionSettingState> = CombineFourteen(
+    val _liveSessionSettingState: Flow<LiveSessionSettingState> = CombineFiftheen(
         settingDao.getPinPointInteractions(),
         settingDao.getGenerateiDate(),
         settingDao.getFollowCount(),
@@ -230,8 +231,9 @@ class ToolViewModel(
         settingDao.getLiveSessionSittingReminderEnabled(),
         settingDao.getLiveSessionSittingReminderInterval(),
         settingDao.getShowStickingPointsInLiveSessionNotificationEnabled(),
-        settingDao.getLiveSessionShareEnabled()
-    ) { pinPointInteractions, generateiDate, followCount, writeHerAfterReminderEnabled, writeHerReminderInterval, pullOClockReminderInterval, audioRecordingQuality, triggerPullOClockWithRecordingsEnable, stopRecordingOnNewEntryEnable, liveSessionNotificationEnabled, liveSessionSittingReminderEnabled, liveSessionSittingReminderInterval, showStickingPointsInLiveSessionNotificationEnabled, liveSessionShareEnabled ->
+        settingDao.getLiveSessionShareEnabled(),
+        settingDao.getLiveSessionShakeDiceEnabled()
+    ) { pinPointInteractions, generateiDate, followCount, writeHerAfterReminderEnabled, writeHerReminderInterval, pullOClockReminderInterval, audioRecordingQuality, triggerPullOClockWithRecordingsEnable, stopRecordingOnNewEntryEnable, liveSessionNotificationEnabled, liveSessionSittingReminderEnabled, liveSessionSittingReminderInterval, showStickingPointsInLiveSessionNotificationEnabled, liveSessionShareEnabled, liveSessionShakeDiceEnabled ->
         LiveSessionSettingState(
             pinPointInteractions = pinPointInteractions,
             generateiDate = generateiDate,
@@ -246,7 +248,8 @@ class ToolViewModel(
             liveSessionSittingReminderEnabled = liveSessionSittingReminderEnabled,
             liveSessionSittingReminderInterval = liveSessionSittingReminderInterval,
             showStickingPointsInLiveSessionNotificationEnabled = showStickingPointsInLiveSessionNotificationEnabled,
-            liveSessionShareEnabled = liveSessionShareEnabled
+            liveSessionShareEnabled = liveSessionShareEnabled,
+            liveSessionShakeDiceEnabled = liveSessionShakeDiceEnabled
         )
     }
     private val _averageLast = settingDao.getAverageLast()
@@ -494,6 +497,7 @@ class ToolViewModel(
                 liveSessionSittingReminderEnabled = liveSessionSettingState.liveSessionSittingReminderEnabled.toBoolean(),
                 liveSessionSittingReminderInterval = liveSessionSettingState.liveSessionSittingReminderInterval.toInt(),
                 liveSessionShareEnabled = liveSessionSettingState.liveSessionShareEnabled.toBoolean(),
+                liveSessionShakeDiceEnabled = liveSessionSettingState.liveSessionShakeDiceEnabled.toBoolean(),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ToolsState())
 
@@ -1674,6 +1678,21 @@ class ToolViewModel(
                 persistSetting(setting)
             }
 
+            is ToolEvent.SwitchLiveSessionShakeDice -> {
+                _state.update {
+                    it.copy(
+                        liveSessionShakeDiceEnabled = _state.value.liveSessionShakeDiceEnabled.not()
+                    )
+                }
+                val liveSessionShakeDiceEnabled = _state.value.liveSessionShakeDiceEnabled
+                val setting =
+                    Setting(
+                        SettingDao.LIVE_SESSION_SHAKE_DICE_ENABLED_ID,
+                        liveSessionShakeDiceEnabled.toString()
+                    )
+                persistSetting(setting)
+            }
+
             is ToolEvent.SwitchShowStickingPointsInLiveSessionNotification -> {
                 _state.update {
                     it.copy(
@@ -1829,7 +1848,8 @@ data class LiveSessionSettingState(
     val liveSessionSittingReminderEnabled: String,
     val liveSessionSittingReminderInterval: String,
     val showStickingPointsInLiveSessionNotificationEnabled: String,
-    val liveSessionShareEnabled: String
+    val liveSessionShareEnabled: String,
+    val liveSessionShakeDiceEnabled: String
 )
 
 data class PlaybackEffectsSettingState(

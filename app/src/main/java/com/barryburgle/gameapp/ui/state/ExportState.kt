@@ -45,6 +45,7 @@ open class ExportState(
     open var liveSessionSittingReminderEnabled: Boolean = true,
     open var liveSessionSittingReminderInterval: Int = 30,
     open var liveSessionShareEnabled: Boolean = true,
+    open var liveSessionShakeDiceEnabled: Boolean = false,
     open var writeHerAfterReminderEnabled: Boolean = true,
     open var writeHerReminderInterval: Int = 60,
     open var pullOClockReminderInterval: Int = 7,

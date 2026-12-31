@@ -56,6 +56,7 @@ import com.barryburgle.gameapp.service.recording.RecordingReviewService
 import com.barryburgle.gameapp.service.recording.RecordingService
 import com.barryburgle.gameapp.service.set.SetService
 import com.barryburgle.gameapp.ui.CombineEight
+import com.barryburgle.gameapp.ui.CombineEighteen
 import com.barryburgle.gameapp.ui.CombineNineteen
 import com.barryburgle.gameapp.ui.CombineFive
 import com.barryburgle.gameapp.ui.CombineNine
@@ -227,6 +228,7 @@ class InputViewModel(
     private val _liveSessionSittingReminderInterval =
         settingDao.getLiveSessionSittingReminderInterval()
     private val _liveSessionShareEnabled = settingDao.getLiveSessionShareEnabled()
+    private val _liveSessionShakeDiceEnabled = settingDao.getLiveSessionShakeDiceEnabled()
     private val _writeHerAfterReminderEnabled = settingDao.getWriteHerAfterReminderEnabled()
     private val _writeHerReminderInterval = settingDao.getWriteHerReminderInterval()
     private val _pullOClockReminderInterval = settingDao.getPullOClockReminderInterval()
@@ -383,7 +385,7 @@ class InputViewModel(
             lastBackup = lastBackup.toInt()
         )
     }
-    val _dialogSettings = CombineSeventeen(
+    val _dialogSettings = CombineEighteen(
         _notificationTime,
         _generateiDate,
         _pinPointInteractions,
@@ -400,8 +402,9 @@ class InputViewModel(
         _pullOClockReminderInterval,
         _audioRecordingQuality,
         _triggerPullOClockWithRecordingsEnable,
-        _stopRecordingOnNewEntryEnable
-    ) { notificationTime, generateiDate, pinPointInteractions, followCount, suggestLeadsNationality, incrementChallengeGoal, defaultChallengeGoal, liveSessionNotificationEnabled, liveSessionSittingReminderEnabled, liveSessionSittingReminderInterval, liveSessionShareEnabled, writeHerAfterReminderEnabled, writeHerReminderInterval, pullOClockReminderInterval, audioRecordingQuality, triggerPullOClockWithRecordingsEnable, stopRecordingOnNewEntryEnable ->
+        _stopRecordingOnNewEntryEnable,
+        _liveSessionShakeDiceEnabled
+    ) { notificationTime, generateiDate, pinPointInteractions, followCount, suggestLeadsNationality, incrementChallengeGoal, defaultChallengeGoal, liveSessionNotificationEnabled, liveSessionSittingReminderEnabled, liveSessionSittingReminderInterval, liveSessionShareEnabled, writeHerAfterReminderEnabled, writeHerReminderInterval, pullOClockReminderInterval, audioRecordingQuality, triggerPullOClockWithRecordingsEnable, stopRecordingOnNewEntryEnable, liveSessionShakeDiceEnabled ->
         DialogSettingsState(
             notificationTime = notificationTime,
             generateiDate = generateiDate.toBoolean(),
@@ -420,6 +423,7 @@ class InputViewModel(
             audioRecordingQuality = audioRecordingQuality,
             triggerPullOClockWithRecordingsEnable = triggerPullOClockWithRecordingsEnable.toBoolean(),
             stopRecordingOnNewEntryEnable = stopRecordingOnNewEntryEnable.toBoolean(),
+            liveSessionShakeDiceEnabled = liveSessionShakeDiceEnabled.toBoolean()
         )
     }
     val _shareSettings = CombineSeven(
@@ -572,6 +576,7 @@ class InputViewModel(
             liveSessionSittingReminderEnabled = dialogSettings.liveSessionSittingReminderEnabled,
             liveSessionSittingReminderInterval = dialogSettings.liveSessionSittingReminderInterval,
             liveSessionShareEnabled = dialogSettings.liveSessionShareEnabled,
+            liveSessionShakeDiceEnabled = dialogSettings.liveSessionShakeDiceEnabled,
             writeHerAfterReminderEnabled = dialogSettings.writeHerAfterReminderEnabled,
             writeHerReminderInterval = dialogSettings.writeHerReminderInterval,
             pullOClockReminderInterval = dialogSettings.pullOClockReminderInterval,

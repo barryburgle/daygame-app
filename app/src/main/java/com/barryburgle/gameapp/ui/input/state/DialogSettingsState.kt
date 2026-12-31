@@ -15,6 +15,7 @@ data class DialogSettingsState(
     var liveSessionSittingReminderEnabled: Boolean = true,
     var liveSessionSittingReminderInterval: Int = 30,
     var liveSessionShareEnabled: Boolean = true,
+    var liveSessionShakeDiceEnabled: Boolean = true,
     var writeHerAfterReminderEnabled: Boolean = true,
     var writeHerReminderInterval: Int = 60,
     var pullOClockReminderInterval: Int = 7,
