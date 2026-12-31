@@ -39,6 +39,7 @@ class WidgetConfigActivity : ComponentActivity() {
         val initialBackground = WidgetPreferences.getBackground(this, appWidgetId)
         val initialTransparency = WidgetPreferences.getBackgroundTransparency(this, appWidgetId)
         val initialEntity = WidgetPreferences.getHeatmapEntity(this, appWidgetId)
+        val initialLeadsCount = WidgetPreferences.getLeadsCount(this, appWidgetId)
 
         lifecycleScope.launch {
             val db = DaygameAppDatabase.getInstance(applicationContext)
@@ -55,12 +56,16 @@ class WidgetConfigActivity : ComponentActivity() {
                     initialBackground = initialBackground,
                     initialTransparency = initialTransparency,
                     initialEntity = initialEntity,
+                    initialLeadsCount = initialLeadsCount,
                     onCancel = { finish() },
-                    onSave = { background, transparency, entity ->
+                    onSave = { background, transparency, entity, leadsCount ->
                         WidgetPreferences.setBackground(this, appWidgetId, background)
                         WidgetPreferences.setBackgroundTransparency(this, appWidgetId, transparency)
                         if (widgetType == WidgetType.HEATMAP) {
                             WidgetPreferences.setHeatmapEntity(this, appWidgetId, entity)
+                        }
+                        if (widgetType == WidgetType.LEADS) {
+                            WidgetPreferences.setLeadsCount(this, appWidgetId, leadsCount)
                         }
                         lifecycleScope.launch {
                             WidgetUpdateManager.updateWidget(this@WidgetConfigActivity, widgetType, appWidgetId)

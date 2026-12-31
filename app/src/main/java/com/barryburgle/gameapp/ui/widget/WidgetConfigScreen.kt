@@ -47,14 +47,15 @@ import com.barryburgle.gameapp.ui.tool.GenericSettingsCard
 import com.barryburgle.gameapp.ui.tool.ScrollableSelector
 import com.barryburgle.gameapp.ui.tool.dialog.ConfirmButton
 import com.barryburgle.gameapp.ui.tool.dialog.DismissButton
+import com.barryburgle.gameapp.ui.utilities.setting.CountSetting
 import com.barryburgle.gameapp.ui.utilities.setting.PercentSliderSetting
-import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.body.MediumBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.LargeTitleText
 import com.barryburgle.gameapp.ui.output.ContributionEntry
 import com.barryburgle.gameapp.widget.ChartPoint
 import com.barryburgle.gameapp.widget.WidgetBackgroundMode
 import com.barryburgle.gameapp.widget.WidgetGraphics
+import com.barryburgle.gameapp.widget.WidgetPreferences
 import com.barryburgle.gameapp.widget.WidgetStyle
 import com.barryburgle.gameapp.widget.WidgetTheme
 import com.barryburgle.gameapp.widget.WidgetType
@@ -68,12 +69,14 @@ internal fun WidgetConfigScreen(
     initialBackground: WidgetBackgroundMode,
     initialTransparency: Int,
     initialEntity: HeatmapEntityEnum,
+    initialLeadsCount: Int,
     onCancel: () -> Unit,
-    onSave: (WidgetBackgroundMode, Int, HeatmapEntityEnum) -> Unit
+    onSave: (WidgetBackgroundMode, Int, HeatmapEntityEnum, Int) -> Unit
 ) {
     var background by remember { mutableStateOf(initialBackground) }
     var transparency by remember { mutableIntStateOf(initialTransparency) }
     var entity by remember { mutableStateOf(initialEntity) }
+    var leadsCount by remember { mutableIntStateOf(initialLeadsCount) }
     val scheme = MaterialTheme.colorScheme
     val previewStyle = WidgetTheme.buildStyle(background, scheme, transparency)
 
@@ -122,6 +125,25 @@ internal fun WidgetConfigScreen(
             }
         }
 
+        if (widgetType == WidgetType.LEADS) {
+            GenericSettingsCard(
+                title = "Leads",
+                modifier = Modifier.fillMaxWidth(),
+                fullBleedContent = true
+            ) {
+                Box(modifier = Modifier.padding(horizontal = 21.dp)) {
+                    CountSetting(
+                        text = "Show ${leadsCount} leads in the widget",
+                        count = leadsCount,
+                        countBy = 5,
+                        description = "Maximum number of recent leads shown in the widget (min ${WidgetPreferences.MIN_LEADS_COUNT} to max ${WidgetPreferences.MAX_LEADS_COUNT})",
+                        countRange = WidgetPreferences.MIN_LEADS_COUNT..WidgetPreferences.MAX_LEADS_COUNT,
+                        onCountChange = { leadsCount = it }
+                    )
+                }
+            }
+        }
+
         GenericSettingsCard(
             title = "Preview",
             modifier = Modifier.fillMaxWidth()
@@ -159,7 +181,7 @@ internal fun WidgetConfigScreen(
         ) {
             DismissButton { onCancel() }
             Spacer(Modifier.width(12.dp))
-            ConfirmButton { onSave(background, transparency, entity) }
+            ConfirmButton { onSave(background, transparency, entity, leadsCount) }
         }
     }
 }

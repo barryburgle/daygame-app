@@ -85,7 +85,9 @@ class WidgetRepository(private val context: Context) {
                 WidgetType.HEATMAP -> WidgetPayload.Heatmap(
                     loadHeatmap(WidgetPreferences.getHeatmapEntity(context, appWidgetId))
                 )
-                WidgetType.LEADS -> WidgetPayload.Leads(LeadsWidgetData(loadLeads()))
+                WidgetType.LEADS -> WidgetPayload.Leads(
+                    LeadsWidgetData(loadLeads(WidgetPreferences.getLeadsCount(context, appWidgetId)))
+                )
             }
             WidgetRenderData(payload, style)
         }
@@ -217,16 +219,17 @@ class WidgetRepository(private val context: Context) {
     }
 
     /**
-     * Only the most recent leads are sent to the widget. Glance's LazyColumn serializes every
-     * item (plus its click intents) into a single RemoteViews parcel, and the Binder transaction
-     * limit is ~1 MB: returning the whole lead table makes widget updates fail with
-     * TransactionTooLargeException and the launcher keeps showing "Can't show content".
+     * Only the configured number of most recent leads are sent to the widget. Glance's
+     * LazyColumn serializes every item (plus its click intents) into a single RemoteViews parcel,
+     * and the Binder transaction limit is ~1 MB: returning the whole lead table makes widget
+     * updates fail with TransactionTooLargeException and the launcher keeps showing
+     * "Can't show content", so the count is capped by WidgetPreferences.MAX_LEADS_COUNT.
      */
-    private suspend fun loadLeads(): List<Lead> {
-        return db?.leadDao?.getAll()?.first().orEmpty().take(MAX_WIDGET_LEADS)
-    }
-
-    private companion object {
-        const val MAX_WIDGET_LEADS = 30
+    private suspend fun loadLeads(limit: Int): List<Lead> {
+        val count = limit.coerceIn(
+            WidgetPreferences.MIN_LEADS_COUNT,
+            WidgetPreferences.MAX_LEADS_COUNT
+        )
+        return db?.leadDao?.getAll()?.first().orEmpty().take(count)
     }
 }
