@@ -369,6 +369,7 @@ fun InputScreen(
                                             state.legacyRecordingsFolder,
                                             state.syncLegacyRecordings,
                                             state.pullOClockReminderInterval,
+                                            liveSessionShakeDiceEnabled = state.liveSessionShakeDiceEnabled,
                                             allSessions = state.allSessions,
                                             allSets = state.allSets,
                                             allDates = state.allDates,
