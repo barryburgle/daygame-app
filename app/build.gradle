@@ -55,6 +55,7 @@ dependencies {
     implementation libs.audx.arm64.v8a
     implementation libs.material
     implementation libs.coil.compose
+    implementation libs.coil.gif
     implementation libs.constraintlayout
     implementation libs.lifecycle.livedata.ktx
     implementation libs.lifecycle.viewmodel.ktx
