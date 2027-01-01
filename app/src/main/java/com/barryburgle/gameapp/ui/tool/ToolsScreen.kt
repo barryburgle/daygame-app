@@ -276,6 +276,17 @@ fun ToolsScreen(
             item {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Spacer(modifier = Modifier.width(spaceFromLeft))
+                    RadioCard(
+                        state = state,
+                        modifier = settingsCardModifier,
+                        folderPicker = folderPicker,
+                        onEvent = onEvent
+                    )
+                }
+            }
+            item {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(modifier = Modifier.width(spaceFromLeft))
                     DashboardCard(
                         state = state, onEvent = onEvent, modifier = settingsCardModifier
                     )

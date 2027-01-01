@@ -37,7 +37,7 @@ import com.barryburgle.gameapp.ui.CombineFourteen
 import com.barryburgle.gameapp.ui.CombineFiftheen
 import com.barryburgle.gameapp.ui.CombineSix
 import com.barryburgle.gameapp.ui.CombineTwelve
-import com.barryburgle.gameapp.ui.CombineTwenty
+import com.barryburgle.gameapp.ui.CombineTwentyone
 import com.barryburgle.gameapp.ui.tool.state.ToolsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -264,6 +264,14 @@ class ToolViewModel(
     private val _recordingsEnabled = settingDao.getRecordingsEnabled()
     private val _syncLegacyRecordings = settingDao.getSyncLegacyRecordings()
     private val _legacyRecordingsFolder = settingDao.getLegacyRecordingsFolder()
+    private val _radioFolder = settingDao.getRadioFolder()
+    private val _radioEnabled = settingDao.getRadioEnabled()
+    private val _radioStartFromBeginning = settingDao.getRadioStartFromBeginning()
+    private val _radioSettings = kotlinx.coroutines.flow.combine(
+        _radioFolder, _radioEnabled, _radioStartFromBeginning
+    ) { folder, enabled, startFromBeginning ->
+        Triple(folder, enabled, startFromBeginning)
+    }
     private val _playbackEffectsSettings = CombineFour(
         settingDao.getNoiseSuppressionEnabled(),
         settingDao.getNoiseSuppressionPercent(),
@@ -278,7 +286,7 @@ class ToolViewModel(
         )
     }
     val state =
-        CombineTwenty(
+        CombineTwentyone(
             _state,
             _allEntitiesState,
             _importExportSettingState,
@@ -298,8 +306,9 @@ class ToolViewModel(
             _recordingsEnabled,
             _syncLegacyRecordings,
             _legacyRecordingsFolder,
-            _playbackEffectsSettings
-        ) { state, allEntitiesState, importExportSettingState, settingFilenameState, dateFilenameState, generalSettingState, liveSessionSettingState, averageLast, latestAvailable, latestPublishDate, latestChangelog, latestDownloadUrl, lastSessionsShown, lastWeeksShown, lastMonthsShown, recordingsFolder, recordingsEnabled, syncLegacyRecordings, legacyRecordingsFolder, playbackEffectsSettings ->
+            _playbackEffectsSettings,
+            _radioSettings
+        ) { state, allEntitiesState, importExportSettingState, settingFilenameState, dateFilenameState, generalSettingState, liveSessionSettingState, averageLast, latestAvailable, latestPublishDate, latestChangelog, latestDownloadUrl, lastSessionsShown, lastWeeksShown, lastMonthsShown, recordingsFolder, recordingsEnabled, syncLegacyRecordings, legacyRecordingsFolder, playbackEffectsSettings, radioSettings ->
             state.copy(
                 exportSessionsFileName = settingText(
                     SettingDao.EXPORT_SESSIONS_FILE_NAME_ID,
@@ -493,6 +502,9 @@ class ToolViewModel(
                     playbackEffectsSettings.audioCompressionPercent
                 ),
                 legacyRecordingsFolder = legacyRecordingsFolder,
+                radioFolder = radioSettings.first,
+                radioEnabled = radioSettings.second.toBoolean(),
+                radioStartFromBeginning = radioSettings.third.toBoolean(),
                 liveSessionNotificationEnabled = liveSessionSettingState.liveSessionNotificationEnabled.toBoolean(),
                 liveSessionSittingReminderEnabled = liveSessionSettingState.liveSessionSittingReminderEnabled.toBoolean(),
                 liveSessionSittingReminderInterval = liveSessionSettingState.liveSessionSittingReminderInterval.toInt(),
@@ -928,6 +940,46 @@ class ToolViewModel(
                 viewModelScope.launch {
                     settingDao.deleteById(
                         SettingDao.LEGACY_RECORDINGS_FOLDER_ID
+                    )
+                }
+            }
+
+            is ToolEvent.SetRadioFolder -> {
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.RADIO_FOLDER_ID,
+                            event.radioFolder
+                        )
+                    )
+                }
+            }
+
+            is ToolEvent.ResetRadioFolder -> {
+                viewModelScope.launch {
+                    settingDao.deleteById(
+                        SettingDao.RADIO_FOLDER_ID
+                    )
+                }
+            }
+
+            is ToolEvent.SwitchRadioEnabled -> {
+                val enabled = state.value.radioEnabled
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(SettingDao.RADIO_ENABLED_ID, enabled.not().toString())
+                    )
+                }
+            }
+
+            is ToolEvent.SwitchRadioStartFromBeginning -> {
+                val enabled = state.value.radioStartFromBeginning
+                viewModelScope.launch {
+                    settingDao.insert(
+                        Setting(
+                            SettingDao.RADIO_START_FROM_BEGINNING_ID,
+                            enabled.not().toString()
+                        )
                     )
                 }
             }

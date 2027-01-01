@@ -51,6 +51,10 @@ sealed interface ToolEvent : GenericEvent {
     object SwitchShowLegacyRecordingsWarning : ToolEvent
     data class SetLegacyRecordingsFolder(val legacyRecordingsFolder: String) : ToolEvent
     object ResetLegacyRecordingsFolder : ToolEvent
+    data class SetRadioFolder(val radioFolder: String) : ToolEvent
+    object ResetRadioFolder : ToolEvent
+    object SwitchRadioEnabled : ToolEvent
+    object SwitchRadioStartFromBeginning : ToolEvent
     data class SetAllSessions(val allSessions: List<AbstractSession>) : ToolEvent
     data class SetAllLeads(val allLeads: List<Lead>) : ToolEvent
     data class SetAllDates(val allDates: List<Date>) : ToolEvent

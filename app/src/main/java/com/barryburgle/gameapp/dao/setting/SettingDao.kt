@@ -22,6 +22,9 @@ interface SettingDao {
         const val RECORDINGS_ENABLED_ID: String = "recordings_enabled"
         const val SYNC_LEGACY_RECORDINGS_ID: String = "sync_legacy_recordings"
         const val LEGACY_RECORDINGS_FOLDER_ID: String = "legacy_recordings_folder"
+        const val RADIO_FOLDER_ID: String = "radio_folder"
+        const val RADIO_ENABLED_ID: String = "radio_enabled"
+        const val RADIO_START_FROM_BEGINNING_ID: String = "radio_start_from_beginning"
         const val NOISE_SUPPRESSION_ENABLED_ID: String = "noise_suppression_enabled"
         const val NOISE_SUPPRESSION_PERCENT_ID: String = "noise_suppression_percent"
         const val AUDIO_COMPRESSION_ENABLED_ID: String = "audio_compression_enabled"
@@ -143,6 +146,9 @@ interface SettingDao {
         const val DEFAULT_BACKUP_FOLDER: String = "Backup_Daygame"
         const val DEFAULT_RECORDINGS_FOLDER: String = "dg_recordings"
         const val DEFAULT_LEGACY_RECORDINGS_FOLDER: String = "Recordings"
+        const val DEFAULT_RADIO_FOLDER: String = "DaygameRadio"
+        const val DEFAULT_RADIO_ENABLED_FLAG: String = "false"
+        const val DEFAULT_RADIO_START_FROM_BEGINNING_FLAG: String = "false"
 
         // off until the user enables it, which is also when the mic permission is asked for
         const val DEFAULT_RECORDINGS_ENABLED_FLAG: String = "false"
@@ -307,6 +313,15 @@ interface SettingDao {
 
     @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_LEGACY_RECORDINGS_FOLDER}' ELSE value END FROM setting WHERE id = '${LEGACY_RECORDINGS_FOLDER_ID}'")
     fun getLegacyRecordingsFolder(): Flow<String>
+
+    @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_RADIO_FOLDER}' ELSE value END FROM setting WHERE id = '${RADIO_FOLDER_ID}'")
+    fun getRadioFolder(): Flow<String>
+
+    @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_RADIO_ENABLED_FLAG}' ELSE value END FROM setting WHERE id = '${RADIO_ENABLED_ID}'")
+    fun getRadioEnabled(): Flow<String>
+
+    @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_RADIO_START_FROM_BEGINNING_FLAG}' ELSE value END FROM setting WHERE id = '${RADIO_START_FROM_BEGINNING_ID}'")
+    fun getRadioStartFromBeginning(): Flow<String>
 
     @Query("SELECT CASE COUNT(*) WHEN 0 THEN '${DEFAULT_NOISE_SUPPRESSION_ENABLED_FLAG}' ELSE value END FROM setting WHERE id = '${NOISE_SUPPRESSION_ENABLED_ID}'")
     fun getNoiseSuppressionEnabled(): Flow<String>
