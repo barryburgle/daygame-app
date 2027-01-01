@@ -116,6 +116,10 @@
 
         <receiver android:name=".notification.NotificationReceiver" />
 
+        <receiver
+            android:name=".service.radio.RadioNotificationReceiver"
+            android:exported="false" />
+
         <service
             android:name=".service.notification.PersistentNotificationService"
             android:exported="false"
