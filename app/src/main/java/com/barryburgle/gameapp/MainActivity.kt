@@ -26,6 +26,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,6 +45,7 @@ import com.barryburgle.gameapp.event.GameEvent
 import com.barryburgle.gameapp.model.setting.Setting
 import com.barryburgle.gameapp.service.notification.NotificationService
 import com.barryburgle.gameapp.service.notification.PersistentNotificationService
+import com.barryburgle.gameapp.service.radio.RadioService
 import com.barryburgle.gameapp.ui.input.InputViewModel
 import com.barryburgle.gameapp.ui.input.state.InputState
 import com.barryburgle.gameapp.ui.navigation.Navigation
@@ -55,6 +57,7 @@ import com.barryburgle.gameapp.ui.tool.ToolViewModel
 import com.barryburgle.gameapp.ui.utilities.dialog.passInitialValue
 import com.barryburgle.gameapp.widget.WidgetIntents
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import java.io.IOException
@@ -255,6 +258,19 @@ class MainActivity : ComponentActivity() {
             val radarState by radarViewModel.state.collectAsState()
             val statsState by statsViewModel.state.collectAsState()
             val toolsState by toolViewModel.state.collectAsState()
+            LaunchedEffect(toolsState.radioEnabled) {
+                RadioService.setEnabled(applicationContext, toolsState.radioEnabled)
+            }
+            LaunchedEffect(toolsState.radioStartFromBeginning) {
+                RadioService.setStartFromBeginning(toolsState.radioStartFromBeginning)
+            }
+            LaunchedEffect(toolsState.radioFolder, toolsState.radioEnabled) {
+                if (toolsState.radioEnabled) {
+                    // Debounce manual typing in the folder field before touching the filesystem.
+                    delay(500)
+                    RadioService.requestFolder(applicationContext, toolsState.radioFolder)
+                }
+            }
             GameAppOriginalTheme(toolsState.theme, toolsState.themeSysFollow) {
                 Navigation(
                     inputState = inputState,

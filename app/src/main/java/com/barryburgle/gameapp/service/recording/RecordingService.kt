@@ -43,6 +43,7 @@ import com.barryburgle.gameapp.model.session.AbstractSession
 import com.barryburgle.gameapp.model.set.SingleSet
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.service.notification.NotificationService
+import com.barryburgle.gameapp.service.radio.RadioService
 import com.barryburgle.gameapp.service.recording.RecordingService.Companion.dateWrittenOf
 import com.barryburgle.gameapp.service.recording.audio.AudioCompressionAudioProcessor
 import com.barryburgle.gameapp.service.recording.audio.NoiseSuppressionAudioProcessor
@@ -1100,6 +1101,8 @@ class RecordingService : Service() {
         if (_state.value.state.isRecording()) {
             return
         }
+        // Mute the radio immediately for the whole recording; it fades back in after stop.
+        RadioService.setRecordingActive(true)
         // the mic must never start capturing over playing audio (not stopPlayback(): this service
         // is about to record, it must not stop itself)
         if (_state.value.state.isPlaying()) {
@@ -1157,12 +1160,14 @@ class RecordingService : Service() {
             Log.e("RecordingService", e.message, e)
             recorder?.release()
             recorder = null
+            RadioService.setRecordingActive(false)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelfIfIdle()
         }
     }
 
     private fun stopRecording() {
+        val wasRecording = _state.value.state.isRecording()
         try {
             recorder?.stop()
         } catch (e: RuntimeException) {
@@ -1171,8 +1176,9 @@ class RecordingService : Service() {
         }
         recorder?.release()
         recorder = null
-        if (_state.value.state.isRecording()) {
+        if (wasRecording) {
             _state.value = RecordingState()
+            RadioService.setRecordingActive(false)
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelfIfIdle()
