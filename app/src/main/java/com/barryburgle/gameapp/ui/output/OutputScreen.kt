@@ -52,6 +52,7 @@ import com.barryburgle.gameapp.ui.output.section.WeekSection
 import com.barryburgle.gameapp.ui.output.state.OutputState
 import com.barryburgle.gameapp.ui.tool.ScrollableSelector
 import com.barryburgle.gameapp.ui.utilities.BasicAnimatedVisibility
+import com.barryburgle.gameapp.ui.radio.RadioTickerHeader
 import com.barryburgle.gameapp.ui.utilities.BlurStatusBar
 import com.barryburgle.gameapp.ui.utilities.InsertInvite
 import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
@@ -113,13 +114,11 @@ fun OutputScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(spaceFromLeft)
         ) {
+            item {
+                RadioTickerHeader()
+            }
             if (state.allSessions.isNotEmpty()) {
                 item {
-                    Spacer(
-                        modifier = Modifier
-                            .background(MaterialTheme.colorScheme.background)
-                            .height(40.dp)
-                    )
                     Row {
                         Spacer(
                             modifier = Modifier

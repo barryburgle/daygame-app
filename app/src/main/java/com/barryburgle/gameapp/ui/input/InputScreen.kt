@@ -54,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -98,7 +99,9 @@ import com.barryburgle.gameapp.model.set.SingleSet
 import com.barryburgle.gameapp.service.FormatService
 import com.barryburgle.gameapp.service.exchange.DataExchangeService
 import com.barryburgle.gameapp.service.notification.PersistentNotificationService
+import com.barryburgle.gameapp.service.radio.RadioService
 import com.barryburgle.gameapp.service.recording.RecordingService
+import com.barryburgle.gameapp.ui.radio.RadioTicker
 import com.barryburgle.gameapp.ui.input.button.FloatingInputButton
 import com.barryburgle.gameapp.ui.input.card.EventCard
 import com.barryburgle.gameapp.ui.input.card.SummaryCard
@@ -829,6 +832,7 @@ fun gameTopBar(
     // Stored as "showing all", so checked = all events and unchecked = only recorded.
     val onlyRecorded = !selectedOptions[recordedFilterIndex]
     val context = LocalContext.current
+    val radioState by RadioService.state.collectAsState()
     val icons: List<ImageVector?> = choiceIcons + if (onlyRecorded) Icons.Default.Mic else null
     val texts = List(choiceIcons.size) { "" } + "All"
     val descriptions =
@@ -865,6 +869,13 @@ fun gameTopBar(
                         )
                     )
             ) {
+                if (radioState.isEnabled && radioState.currentItem != null) {
+                    RadioTicker(
+                        state = radioState,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                        onClick = { RadioService.onTickerTapped(context) }
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .padding(bottom = 5.dp)

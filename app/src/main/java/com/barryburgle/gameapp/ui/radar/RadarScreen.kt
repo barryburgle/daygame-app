@@ -82,6 +82,7 @@ import com.barryburgle.gameapp.ui.utilities.button.IconShadowButton
 import com.barryburgle.gameapp.ui.utilities.dialog.DialogOverlayState
 import com.barryburgle.gameapp.ui.utilities.getClipData
 import com.barryburgle.gameapp.ui.utilities.getShareableText
+import com.barryburgle.gameapp.ui.radio.RadioTickerHeader
 import com.barryburgle.gameapp.ui.utilities.selection.DottedHorizontalPager
 import com.barryburgle.gameapp.ui.utilities.text.body.LittleBodyText
 import com.barryburgle.gameapp.ui.utilities.text.title.MediumTitleText
@@ -203,13 +204,15 @@ fun RadarScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
+                RadioTickerHeader()
+            }
+            item {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = spaceFromLeft, end = spaceFromLeft)
                     ) {
-                        Spacer(modifier = Modifier.height(40.dp))
                         MediumTitleText("Listen back", true)
                         Spacer(modifier = Modifier.height(5.dp))
                         LittleBodyText(

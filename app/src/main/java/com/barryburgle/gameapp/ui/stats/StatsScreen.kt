@@ -43,6 +43,7 @@ import com.barryburgle.gameapp.ui.stats.section.DatesHistogramsSection
 import com.barryburgle.gameapp.ui.stats.section.LeadsHistogramsSection
 import com.barryburgle.gameapp.ui.stats.section.SessionsHistogramsSection
 import com.barryburgle.gameapp.ui.stats.state.StatsState
+import com.barryburgle.gameapp.ui.radio.RadioTickerHeader
 import com.barryburgle.gameapp.ui.utilities.BlurStatusBar
 import com.barryburgle.gameapp.ui.utilities.InsertInvite
 import com.barryburgle.gameapp.ui.utilities.dialog.DialogOverlayState
@@ -86,11 +87,7 @@ fun StatsScreen(
                 ), verticalArrangement = Arrangement.spacedBy(spaceFromLeft)
         ) {
             item {
-                Spacer(
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.background)
-                        .height(30.dp)
-                )
+                RadioTickerHeader()
             }
             if (state.allSessions.isNotEmpty()) {
                 val sets: Int = GlobalStatsService.computeSets(state.allSessions)
