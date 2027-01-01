@@ -10,7 +10,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -256,7 +259,8 @@ fun Navigation(
         val spaceFromLeft = 16.dp
         val spaceFromTop = 20.dp
         val spaceFromBottom = 80.dp
-        NavHost(navController = navController, startDestination = Screen.InputScreen.route) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            NavHost(navController = navController, startDestination = Screen.InputScreen.route) {
             composable(route = Screen.InputScreen.route, enterTransition = {
                 screenEnterTransition()
             }, exitTransition = {
@@ -329,6 +333,7 @@ fun Navigation(
                     spaceFromTop = spaceFromTop,
                     spaceFromBottom = spaceFromBottom
                 )
+            }
             }
         }
     }
