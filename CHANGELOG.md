@@ -1,9 +1,10 @@
-# Version 1.15.0 (2026-11-dd)
+# Version 1.15.0 (2027-01-dd)
 **Features**
 - Listen & review your past sets & dates with a new audio player with integrated note taker 🎧
 - [Beta] Wire your folder of old sets & dates recording to the app and let it match those with past sessions & dates: the recordings will appear on past session, sets and date cards 🎤 
 - The new "Radar" central section of the app contains everything you need to know & manage to keep up with your leads: recordings reviews, pings and leads list 💛
 - Pin to your homescreen widgets for having - at a glance - info about your last week, month, challenge, leads or event history 📌
+- The Daygame Radio streams 24/7 your files from local folders to you, in totally random order. Get surprised by what is streaming on your next session! 📻
 - Show only the sessions, dates and sets that are associated with a Daygame App or a legacy recording from the Home screen top selection bar ✅
 - Get briefed about all the events related to a lead tapping on it: from when and where you met to pings and dates, but also jump on the recording and review it ⫶☰ 
 - Select & summarize stats and results for the last 1/2/3/4/6 weeks, 1/2/3/6 months or last year from the History custom summary 📊
